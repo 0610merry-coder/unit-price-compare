@@ -16,7 +16,15 @@ yarn-error.log*
 __pycache__/
 *.py[cod]
 *$py.class
+Lib/
+Scripts/
+include/
+pyvenv.cfg
 
 # Temporary files
 *.tmp
 *.temp
+
+# Environment variables
+.env
+

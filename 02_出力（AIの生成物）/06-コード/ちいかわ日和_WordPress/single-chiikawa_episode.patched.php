@@ -1,0 +1,257 @@
+<?php
+/**
+ * ちいかわ日和 - 個別話ページテンプレート
+ * ファイル名: single-chiikawa_episode.php
+ * 配置先: 使用中のテーマフォルダ直下
+ */
+
+get_header();
+
+while (have_posts()): the_post();
+  $post_id     = get_the_ID();
+  $tweet_id    = get_post_meta($post_id, '_chiikawa_tweet_id', true);
+  $posted_date = get_post_meta($post_id, '_chiikawa_posted_date', true);
+  $order_num   = get_post_meta($post_id, '_chiikawa_order_num', true);
+  $anime_ep    = get_post_meta($post_id, '_chiikawa_anime_ep', true);
+  $chars       = get_the_terms($post_id, 'chiikawa_character');
+  $arcs        = get_the_terms($post_id, 'chiikawa_arc');
+  $ep_tags     = get_the_terms($post_id, 'chiikawa_tag');
+
+  // ===== 前後の話を取得（連載順ベース） =====
+  $prev_ep = null;
+  $next_ep = null;
+  if ($order_num) {
+    $prev_args = [
+      'post_type'      => 'chiikawa_episode',
+      'posts_per_page' => 1,
+      'meta_key'       => '_chiikawa_order_num',
+      'orderby'        => 'meta_value_num',
+      'order'          => 'DESC',
+      'meta_query'     => [[
+        'key'     => '_chiikawa_order_num',
+        'value'   => $order_num,
+        'compare' => '<',
+        'type'    => 'NUMERIC',
+      ]],
+    ];
+    $next_args = $prev_args;
+    $next_args['order'] = 'ASC';
+    $next_args['meta_query'][0]['compare'] = '>';
+
+    $prev_q = new WP_Query($prev_args);
+    $next_q = new WP_Query($next_args);
+    if ($prev_q->have_posts()) { $prev_q->the_post(); $prev_ep = get_post(); wp_reset_postdata(); }
+    if ($next_q->have_posts()) { $next_q->the_post(); $next_ep = get_post(); wp_reset_postdata(); }
+  }
+
+  // ===== 同じ編の話（サイドバー用） =====
+  $same_arc_posts = [];
+  if ($arcs && !is_wp_error($arcs)) {
+    $arc_slug = $arcs[0]->slug;
+    if ($arc_slug !== '単話') {
+      $same_arc_q = new WP_Query([
+        'post_type'      => 'chiikawa_episode',
+        'posts_per_page' => 8,
+        'post__not_in'   => [$post_id],
+        'meta_key'       => '_chiikawa_order_num',
+        'orderby'        => 'meta_value_num',
+        'order'          => 'ASC',
+        'tax_query'      => [[
+          'taxonomy' => 'chiikawa_arc',
+          'field'    => 'slug',
+          'terms'    => $arc_slug,
+        ]],
+      ]);
+      $same_arc_posts = $same_arc_q->posts;
+      wp_reset_postdata();
+    }
+  }
+?>
+
+<div class="chiikawa-episode-wrap">
+
+  <!-- パンくずリスト -->
+  <nav class="ep-breadcrumb">
+    <a href="<?php echo esc_url(home_url()); ?>">HOME</a>
+    <span>›</span>
+    <a href="<?php echo esc_url(get_post_type_archive_link('chiikawa_episode')); ?>">まとめ読み</a>
+    <span>›</span>
+  </nav>
+
+  <div class="ep-layout">
+
+    <!-- ===== メインカラム ===== -->
+    <main class="ep-main">
+
+      <!-- 話ヘッダー -->
+      <div class="ep-header">
+        <div class="ep-header-meta">
+          <?php if ($order_num): ?>
+            <span class="ep-num">第<?php echo esc_html($order_num); ?>話</span>
+          <?php endif; ?>
+          <?php if ($posted_date): ?>
+            <span class="ep-date"><?php echo esc_html($posted_date); ?>投稿</span>
+          <?php endif; ?>
+        </div>
+        <h1 class="ep-title st-css-no"><?php the_title(); ?></h1>
+        <div class="ep-tag-row">
+          <?php if ($arcs && !is_wp_error($arcs)): ?>
+            <?php foreach ($arcs as $arc): ?>
+              <a href="<?php echo esc_url(get_term_link($arc)); ?>" class="tag-pill tag-arc">
+                <?php echo esc_html($arc->name); ?>
+              </a>
+            <?php endforeach; ?>
+          <?php endif; ?>
+          <?php if ($chars && !is_wp_error($chars)): ?>
+            <?php foreach ($chars as $char): ?>
+              <a href="<?php echo esc_url(chiikawa_filter_url(['character' => $char->slug])); ?>" class="tag-pill tag-char">
+                <?php echo esc_html($char->name); ?>
+              </a>
+            <?php endforeach; ?>
+          <?php endif; ?>
+          <?php if ($ep_tags && !is_wp_error($ep_tags)): ?>
+            <?php foreach ($ep_tags as $ep_tag): ?>
+              <a href="<?php echo esc_url(chiikawa_filter_url(['tag' => $ep_tag->slug])); ?>" class="tag-pill tag-mood">
+                <?php echo esc_html($ep_tag->name); ?>
+              </a>
+            <?php endforeach; ?>
+          <?php endif; ?>
+        </div>
+      </div>
+
+      <!-- ツイート埋め込み -->
+      <?php if ($tweet_id): ?>
+        <div class="ep-tweet-area">
+          <?php echo chiikawa_tweet_embed($post_id); ?>
+          <p class="ep-tweet-note">
+            ※漫画の全コマは
+            <a href="https://x.com/ngnchiikawa/status/<?php echo esc_attr($tweet_id); ?>"
+               target="_blank" rel="noopener">X（Twitter）で読む →</a>
+          </p>
+        </div>
+      <?php endif; ?>
+
+      <!-- 本文（管理人コメント等） -->
+      <?php if (get_the_content()): ?>
+        <div class="ep-content">
+          <?php the_content(); ?>
+        </div>
+      <?php endif; ?>
+
+      <!-- 前後ナビ -->
+      <nav class="ep-nav">
+        <div class="ep-nav-inner">
+          <?php if ($prev_ep): ?>
+            <a href="<?php echo esc_url(get_permalink($prev_ep)); ?>" class="ep-nav-btn prev">
+              <span class="ep-nav-direction">← 前の話</span>
+              <span class="ep-nav-title"><?php echo esc_html($prev_ep->post_title); ?></span>
+            </a>
+          <?php else: ?>
+            <div class="ep-nav-btn prev disabled">最初の話です</div>
+          <?php endif; ?>
+
+          <a href="<?php echo esc_url(get_post_type_archive_link('chiikawa_episode')); ?>" class="ep-nav-list">
+            📋 一覧へ
+          </a>
+
+          <?php if ($next_ep): ?>
+            <a href="<?php echo esc_url(get_permalink($next_ep)); ?>" class="ep-nav-btn next">
+              <span class="ep-nav-direction">次の話 →</span>
+              <span class="ep-nav-title"><?php echo esc_html($next_ep->post_title); ?></span>
+            </a>
+          <?php else: ?>
+            <div class="ep-nav-btn next disabled">最新の話です</div>
+          <?php endif; ?>
+        </div>
+      </nav>
+
+    </main>
+
+    <!-- ===== サイドバー ===== -->
+    <aside class="ep-sidebar">
+
+      <!-- 話の情報 -->
+      <div class="sidebar-card">
+        <div class="sidebar-card-title">📋 話の情報</div>
+        <div class="sidebar-card-body">
+          <?php if ($order_num): ?>
+            <div class="info-row">
+              <span class="info-key">連載順</span>
+              <span class="info-val">第<?php echo esc_html($order_num); ?>話</span>
+            </div>
+          <?php endif; ?>
+          <?php if ($posted_date): ?>
+            <div class="info-row">
+              <span class="info-key">投稿日</span>
+              <span class="info-val"><?php echo esc_html($posted_date); ?></span>
+            </div>
+          <?php endif; ?>
+          <?php if ($arcs && !is_wp_error($arcs)): ?>
+            <div class="info-row">
+              <span class="info-key">所属編</span>
+              <span class="info-val"><?php echo esc_html($arcs[0]->name); ?></span>
+            </div>
+          <?php endif; ?>
+          <?php if ($anime_ep): ?>
+            <div class="info-row">
+              <span class="info-key">アニメ</span>
+              <span class="info-val">第<?php echo esc_html($anime_ep); ?>話</span>
+            </div>
+          <?php endif; ?>
+          <?php if ($tweet_id): ?>
+            <div class="info-row">
+              <span class="info-key">元ポスト</span>
+              <span class="info-val">
+                <a href="https://x.com/ngnchiikawa/status/<?php echo esc_attr($tweet_id); ?>"
+                   target="_blank" rel="noopener">Xで見る →</a>
+              </span>
+            </div>
+          <?php endif; ?>
+        </div>
+      </div>
+
+      <!-- 登場キャラ -->
+      <?php if ($chars && !is_wp_error($chars)): ?>
+        <div class="sidebar-card">
+          <div class="sidebar-card-title">🐾 登場キャラ</div>
+          <div class="sidebar-card-body">
+            <div class="char-chips">
+              <?php foreach ($chars as $char): ?>
+                <a href="<?php echo esc_url(chiikawa_filter_url(['character' => $char->slug])); ?>"
+                   class="char-chip">
+                  <?php echo esc_html($char->name); ?>
+                </a>
+              <?php endforeach; ?>
+            </div>
+          </div>
+        </div>
+      <?php endif; ?>
+
+      <!-- 同じ編の話 -->
+      <?php if (!empty($same_arc_posts)): ?>
+        <div class="sidebar-card">
+          <div class="sidebar-card-title">📖 同じ編の話</div>
+          <div class="sidebar-card-body">
+            <div class="related-list">
+              <?php foreach ($same_arc_posts as $related):
+                $r_num = get_post_meta($related->ID, '_chiikawa_order_num', true);
+              ?>
+                <a href="<?php echo esc_url(get_permalink($related)); ?>" class="related-item">
+                  <?php if ($r_num): ?>
+                    <span class="related-num">#<?php echo esc_html($r_num); ?></span>
+                  <?php endif; ?>
+                  <span class="related-title"><?php echo esc_html($related->post_title); ?></span>
+                </a>
+              <?php endforeach; ?>
+            </div>
+          </div>
+        </div>
+      <?php endif; ?>
+
+    </aside>
+  </div>
+
+</div><!-- /.chiikawa-episode-wrap -->
+
+<?php endwhile; ?>
+<?php get_footer(); ?>
