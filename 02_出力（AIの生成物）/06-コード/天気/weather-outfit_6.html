@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>今日の服装</title>
+<link href="https://fonts.googleapis.com/css2?family=Kaisei+Tokumin:wght@400;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f0f7f2;
+    --bg2: #e4f0e8;
+    --card: #ffffff;
+    --card2: #f5faf6;
+    --border: #c8dfd0;
+    --border2: #b0d0bc;
+    --accent: #2d7a4f;
+    --accent-light: #4aaa72;
+    --accent-pale: #d0ead9;
+    --accent2: #e07a30;
+    --text: #1a3028;
+    --text2: #3a5a48;
+    --muted: #7a9e8a;
+    --min-temp: #3a7abf;
+    --max-temp: #c89020;
+    --shadow: rgba(45,122,79,0.10);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Kaisei Tokumin', serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 28px 16px 56px;
+    background-image:
+      radial-gradient(circle at 10% 20%, rgba(74,170,114,0.08) 0%, transparent 50%),
+      radial-gradient(circle at 90% 80%, rgba(45,122,79,0.06) 0%, transparent 50%);
+  }
+  .container { width: 100%; max-width: 480px; }
+
+  /* ヘッダー */
+  .header {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    margin-bottom: 28px; padding-bottom: 16px;
+    border-bottom: 2px solid var(--border);
+    animation: fadeUp 0.5s ease both;
+  }
+  .header-left { display: flex; flex-direction: column; gap: 2px; }
+  .header-title { font-size: 26px; font-weight: 800; color: var(--accent); letter-spacing: -0.01em; line-height: 1; }
+  .header-sub { font-size: 11px; color: var(--muted); letter-spacing: 0.12em; font-family: 'DM Mono', monospace; }
+  .header-date { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--muted); background: var(--accent-pale); padding: 4px 10px; border-radius: 20px; }
+
+  /* 都市ボタン */
+  .city-bar { display: flex; gap: 8px; margin-bottom: 18px; animation: fadeUp 0.5s ease 0.05s both; }
+  .city-btn {
+    padding: 7px 18px; border-radius: 20px; border: 1.5px solid var(--border2);
+    background: var(--card); color: var(--muted);
+    font-family: 'Kaisei Tokumin', serif; font-size: 13px; cursor: pointer; transition: all 0.2s;
+    box-shadow: 0 2px 6px var(--shadow);
+  }
+  .city-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 700; box-shadow: 0 4px 12px rgba(45,122,79,0.25); }
+
+  /* 気温表示 */
+  .temp-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; animation: fadeUp 0.5s ease 0.1s both; }
+  .temp-block {
+    background: var(--card); border: 1.5px solid var(--border); border-radius: 14px;
+    padding: 14px 10px; text-align: center; box-shadow: 0 2px 8px var(--shadow);
+    position: relative; overflow: hidden;
+  }
+  .temp-block::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+  .temp-block.min::before { background: var(--min-temp); }
+  .temp-block.max::before { background: var(--max-temp); }
+  .temp-label { font-size: 10px; letter-spacing: 0.1em; margin-bottom: 6px; font-family: 'DM Mono', monospace; }
+  .temp-label.min { color: var(--min-temp); }
+  .temp-label.max { color: var(--max-temp); }
+  .temp-value { font-family: 'DM Mono', monospace; font-size: 30px; font-weight: 500; line-height: 1; color: var(--text); }
+  .temp-unit { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* アラート */
+  .alert-badge {
+    display: flex; align-items: center; gap: 10px;
+    background: #fff8f0; border: 1.5px solid #e8c898; border-radius: 12px;
+    padding: 11px 16px; margin-bottom: 14px; font-size: 13px; color: var(--accent2);
+    animation: fadeUp 0.5s ease 0.15s both; font-weight: 700;
+  }
+
+  /* 天気ビジュアル */
+  .weather-visual {
+    background: var(--card); border: 1.5px solid var(--border); border-radius: 16px;
+    padding: 16px 18px; margin-bottom: 14px;
+    animation: fadeUp 0.5s ease 0.16s both; box-shadow: 0 2px 12px var(--shadow);
+  }
+  .wv-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .wv-title { font-size: 10px; letter-spacing: 0.12em; color: var(--muted); text-transform: uppercase; font-family: 'DM Mono', monospace; }
+  .wv-summary { font-size: 12px; color: var(--accent); font-weight: 700; background: var(--accent-pale); padding: 3px 10px; border-radius: 12px; }
+  .wv-timeline { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; align-items: end; }
+  .wv-slot { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .wv-time { font-size: 9px; color: var(--muted); font-family: 'DM Mono', monospace; white-space: nowrap; }
+  .wv-icon { font-size: 16px; line-height: 1; }
+  .wv-bar { width: 100%; height: 40px; background: var(--bg2); border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
+  .wv-fill { width: 100%; background: linear-gradient(to top, #3a7abf, #7eb8e8); border-radius: 6px; transition: height 0.6s ease; min-height: 0; }
+  .wv-fill.heavy { background: linear-gradient(to top, #1a4a8f, #3a7abf); }
+  .wv-slot.current .wv-time { color: var(--accent); font-weight: 700; }
+
+  /* extras */
+  .extras { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; animation: fadeUp 0.5s ease 0.18s both; }
+  .extra-item { background: var(--card); border: 1.5px solid var(--border); border-radius: 12px; padding: 14px; display: flex; align-items: center; gap: 10px; box-shadow: 0 2px 8px var(--shadow); }
+  .extra-emoji { font-size: 22px; }
+  .extra-label { font-size: 10px; color: var(--muted); margin-bottom: 3px; letter-spacing: 0.08em; font-family: 'DM Mono', monospace; }
+  .extra-value { font-size: 14px; font-weight: 700; color: var(--text2); }
+
+  /* APIキー */
+  .apikey-area {
+    background: var(--card2); border: 1.5px solid var(--border); border-radius: 14px;
+    padding: 14px 16px; margin-bottom: 14px; animation: fadeUp 0.5s ease 0.2s both;
+  }
+  .apikey-label { font-size: 10px; letter-spacing: 0.12em; color: var(--muted); text-transform: uppercase; margin-bottom: 8px; font-family: 'DM Mono', monospace; }
+  .apikey-row { display: flex; gap: 8px; }
+  .apikey-area input {
+    flex: 1; background: var(--bg); border: 1.5px solid var(--border2); border-radius: 8px;
+    padding: 9px 12px; color: var(--text); font-family: 'DM Mono', monospace; font-size: 13px;
+    outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .apikey-area input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(45,122,79,0.10); }
+  .apikey-save-btn {
+    padding: 9px 16px; background: var(--bg2); border: 1.5px solid var(--border2); border-radius: 8px;
+    color: var(--text2); font-family: 'Kaisei Tokumin', serif; font-size: 13px; font-weight: 700;
+    cursor: pointer; transition: all 0.2s; white-space: nowrap;
+  }
+  .apikey-save-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-pale); }
+  .apikey-save-btn.saved { background: var(--accent-pale); border-color: var(--accent); color: var(--accent); }
+  .apikey-hint { margin-top: 8px; font-size: 11px; color: var(--muted); }
+  .apikey-hint a { color: var(--accent); text-decoration: none; font-weight: 700; }
+
+  /* 生成ボタン */
+  .gen-btn {
+    width: 100%; padding: 17px; background: var(--accent); color: #fff; border: none;
+    border-radius: 14px; font-family: 'Kaisei Tokumin', serif; font-size: 16px; font-weight: 800;
+    letter-spacing: 0.05em; cursor: pointer; transition: all 0.2s;
+    animation: fadeUp 0.5s ease 0.25s both;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    box-shadow: 0 6px 20px rgba(45,122,79,0.28);
+  }
+  .gen-btn:hover { background: var(--accent-light); transform: translateY(-2px); box-shadow: 0 10px 28px rgba(45,122,79,0.32); }
+  .gen-btn:active { transform: translateY(0); }
+  .gen-btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  /* ローディング */
+  .loading { display: none; flex-direction: column; align-items: center; gap: 16px; padding: 40px 20px; }
+  .loading.show { display: flex; }
+  .spinner { width: 40px; height: 40px; border: 3px solid var(--border2); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  .loading-text { font-size: 13px; color: var(--muted); }
+
+  /* AI結果 */
+  .ai-result {
+    display: none; background: var(--card); border: 1.5px solid var(--accent-pale);
+    border-left: 4px solid var(--accent); border-radius: 16px; padding: 22px 20px; margin-top: 16px;
+    animation: fadeUp 0.4s ease both; box-shadow: 0 4px 16px var(--shadow);
+  }
+  .ai-result.show { display: block; }
+  .ai-result-label {
+    font-size: 10px; letter-spacing: 0.14em; color: var(--accent); margin-bottom: 14px;
+    text-transform: uppercase; font-family: 'DM Mono', monospace; font-weight: 500;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .ai-result-label::before { content: ''; display: inline-block; width: 6px; height: 6px; background: var(--accent); border-radius: 50%; }
+  .ai-result-text { font-size: 15px; line-height: 1.9; white-space: pre-wrap; color: var(--text); }
+
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <div class="header-left">
+      <div class="header-title">今日の服装</div>
+      <div class="header-sub">OUTFIT ADVISOR</div>
+    </div>
+    <div class="header-date" id="dateLabel"></div>
+  </div>
+
+  <div class="city-bar">
+    <button class="city-btn active" onclick="setCity(this,'埼玉')">埼玉</button>
+    <button class="city-btn" onclick="setCity(this,'東京')">東京</button>
+  </div>
+
+  <input type="hidden" id="inputMorning" value="9">
+  <input type="hidden" id="inputNoon" value="15">
+  <input type="hidden" id="inputNight" value="11">
+  <input type="hidden" id="inputMin" value="7">
+  <input type="hidden" id="inputMax" value="15">
+
+  <div class="temp-strip">
+    <div class="temp-block min">
+      <div class="temp-label min">最低気温</div>
+      <div class="temp-value" id="dispMin">7</div>
+      <div class="temp-unit">℃</div>
+    </div>
+    <div class="temp-block max">
+      <div class="temp-label max">最高気温</div>
+      <div class="temp-value" id="dispMax">15</div>
+      <div class="temp-unit">℃</div>
+    </div>
+  </div>
+
+  <div class="alert-badge">
+    <span>⚠️</span>
+    <span id="alertText">朝晩冷え込み、昼は晴れて過ごしやすい日</span>
+  </div>
+
+  <div class="weather-visual">
+    <div class="wv-header">
+      <span class="wv-title">TODAY'S WEATHER</span>
+      <span class="wv-summary" id="wvSummary">取得中...</span>
+    </div>
+    <div class="wv-timeline">
+      <div class="wv-slot" id="wv0"><div class="wv-time">0時</div><div class="wv-icon">—</div><div class="wv-bar"><div class="wv-fill" style="height:0%"></div></div></div>
+      <div class="wv-slot" id="wv3"><div class="wv-time">3時</div><div class="wv-icon">—</div><div class="wv-bar"><div class="wv-fill" style="height:0%"></div></div></div>
+      <div class="wv-slot" id="wv6"><div class="wv-time">6時</div><div class="wv-icon">—</div><div class="wv-bar"><div class="wv-fill" style="height:0%"></div></div></div>
+      <div class="wv-slot" id="wv9"><div class="wv-time">9時</div><div class="wv-icon">—</div><div class="wv-bar"><div class="wv-fill" style="height:0%"></div></div></div>
+      <div class="wv-slot" id="wv12"><div class="wv-time">12時</div><div class="wv-icon">—</div><div class="wv-bar"><div class="wv-fill" style="height:0%"></div></div></div>
+      <div class="wv-slot" id="wv15"><div class="wv-time">15時</div><div class="wv-icon">—</div><div class="wv-bar"><div class="wv-fill" style="height:0%"></div></div></div>
+      <div class="wv-slot" id="wv18"><div class="wv-time">18時</div><div class="wv-icon">—</div><div class="wv-bar"><div class="wv-fill" style="height:0%"></div></div></div>
+      <div class="wv-slot" id="wv21"><div class="wv-time">21時</div><div class="wv-icon">—</div><div class="wv-bar"><div class="wv-fill" style="height:0%"></div></div></div>
+    </div>
+  </div>
+
+  <div class="extras">
+    <div class="extra-item">
+      <div class="extra-emoji">🌸</div>
+      <div>
+        <div class="extra-label">花粉</div>
+        <div class="extra-value" id="pollen">多め</div>
+      </div>
+    </div>
+    <div class="extra-item">
+      <div class="extra-emoji">☔</div>
+      <div>
+        <div class="extra-label">雨</div>
+        <div class="extra-value" id="rain">なし</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="apikey-area">
+    <div class="apikey-label">Gemini API Key <span id="weatherStatus" style="color:var(--accent);font-size:11px;margin-left:8px;font-family:'DM Mono',monospace;"></span></div>
+    <div class="apikey-row">
+      <input type="password" id="apiKeyInput" placeholder="AIza..." autocomplete="off">
+      <button class="apikey-save-btn" onclick="saveKey()">保存</button>
+    </div>
+    <div class="apikey-hint">
+      🔑 <a href="https://aistudio.google.com/app/apikey" target="_blank">Google AI Studio</a> で無料取得
+    </div>
+  </div>
+
+  <button class="gen-btn" id="genBtn" onclick="generateAdvice()">
+    🔄 再生成
+  </button>
+
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <div class="loading-text">西村スタイルで生成中...</div>
+  </div>
+
+  <div class="ai-result" id="aiResult">
+    <div class="ai-result-label">西村スタイル</div>
+    <div class="ai-result-text" id="aiResultText"></div>
+  </div>
+
+</div>
+<script>
+const now = new Date();
+const days = ['日','月','火','水','木','金','土'];
+document.getElementById('dateLabel').textContent = `${now.getMonth()+1}/${now.getDate()}（${days[now.getDay()]}）`;
+
+// APIキー
+let geminiKey = localStorage.getItem('gemini_key') || '';
+if (geminiKey) {
+  document.getElementById('apiKeyInput').value = '●'.repeat(8);
+  const sb = document.querySelector('.apikey-save-btn');
+  sb.textContent = '✓ 保存済'; sb.classList.add('saved');
+}
+function saveKey() {
+  const val = document.getElementById('apiKeyInput').value.trim();
+  if (!val || val.startsWith('●')) return;
+  geminiKey = val;
+  localStorage.setItem('gemini_key', val);
+  const sb = document.querySelector('.apikey-save-btn');
+  sb.textContent = '✓ 保存済'; sb.classList.add('saved');
+  document.getElementById('apiKeyInput').value = '●'.repeat(8);
+}
+
+// 都市定義
+const cities = {
+  '埼玉': { lat: 35.781, lon: 139.606 }, // 和光市
+  '東京': { lat: 35.694, lon: 139.753 }, // 東京（大手町）
+};
+let currentCity = '埼玉';
+
+function setCity(btn, city) {
+  document.querySelectorAll('.city-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentCity = city;
+  fetchWeather(city);
+}
+
+// 花粉：月別季節ルール
+function estimatePollen() {
+  const m = now.getMonth() + 1;
+  if (m === 2) return 'やや多め';
+  if (m === 3) return '非常に多い';
+  if (m === 4) return '多め';
+  if (m === 5) return 'やや多め';
+  if (m >= 6 && m <= 8) return '少なめ';
+  if (m === 9 || m === 10) return 'やや多め（ブタクサ）';
+  return '少なめ';
+}
+
+// 降水量→時間帯テキスト
+function rainTiming(hours, precips, today) {
+  const slots = [
+    { label: '朝', range: [6, 9] },
+    { label: '昼', range: [11, 14] },
+    { label: '夕方', range: [16, 19] },
+    { label: '夜', range: [20, 23] },
+  ];
+  const rainySlots = [];
+  for (const slot of slots) {
+    let sum = 0;
+    for (let h = slot.range[0]; h <= slot.range[1]; h++) {
+      const idx = hours.indexOf(`${today}T${String(h).padStart(2,'0')}:00`);
+      if (idx >= 0) sum += precips[idx];
+    }
+    if (sum >= 0.5) rainySlots.push(slot.label);
+  }
+  if (rainySlots.length === 0) return 'なし';
+  if (rainySlots.length >= 4) return '1日中';
+  return rainySlots.join('・') + 'から';
+}
+
+// WMOコード→天気アイコン
+function wmoIcon(code, isDay) {
+  if (code === 0) return isDay ? '☀️' : '🌙';
+  if (code <= 2)  return isDay ? '🌤️' : '🌤️';
+  if (code === 3) return '☁️';
+  if (code <= 49) return '🌫️';
+  if (code <= 57) return '🌧️';
+  if (code <= 67) return '🌧️';
+  if (code <= 77) return '❄️';
+  if (code <= 82) return '🌦️';
+  if (code <= 86) return '🌨️';
+  if (code <= 99) return '⛈️';
+  return '🌡️';
+}
+
+// 天気ビジュアルタイムラインを更新
+function updateWeatherVisual(hours, precips, weatherCodes, today) {
+  const slots = [0, 3, 6, 9, 12, 15, 18, 21];
+  const currentHour = now.getHours();
+
+  // 最大降水量を取得（バーのスケール用）
+  const maxPrecip = Math.max(...precips.filter(p => p != null), 1);
+
+  let totalPrecip = 0;
+  let hasRain = false;
+  let hasSun  = false;
+
+  slots.forEach(h => {
+    const target = `${today}T${String(h).padStart(2,'0')}:00`;
+    const idx    = hours.indexOf(target);
+    const slot   = document.getElementById(`wv${h}`);
+    if (!slot) return;
+
+    const precip = idx >= 0 ? precips[idx] : 0;
+    const code   = idx >= 0 ? weatherCodes[idx] : 0;
+    const isDay  = h >= 6 && h <= 18;
+
+    totalPrecip += precip || 0;
+
+    // アイコン
+    slot.querySelector('.wv-icon').textContent = wmoIcon(code || 0, isDay);
+
+    // 降水バー
+    const fill = slot.querySelector('.wv-fill');
+    const pct  = precip > 0 ? Math.max(8, Math.round((precip / Math.max(maxPrecip, 5)) * 100)) : 0;
+    fill.style.height = pct + '%';
+    fill.className = 'wv-fill' + (precip > 5 ? ' heavy' : precip === 0 ? ' none' : '');
+
+    // 現在時刻に近いスロットをハイライト
+    if (Math.abs(h - currentHour) <= 1) {
+      slot.classList.add('current');
+    } else {
+      slot.classList.remove('current');
+    }
+
+    if (precip > 0.5) hasRain = true;
+    if (code === 0 || code === 1) hasSun = true;
+  });
+
+  // サマリーテキスト
+  let summary = '';
+  if (totalPrecip < 0.5)    summary = '☀️ 傘不要';
+  else if (totalPrecip < 5) summary = '🌦️ 折り畳み傘を';
+  else                       summary = '☔ 傘必須';
+  document.getElementById('wvSummary').textContent = summary;
+}
+
+// Open-Meteo で気温＋降水量＋天気コードを取得
+async function fetchWeather(city) {
+  const { lat, lon } = cities[city];
+  const statusEl = document.getElementById('weatherStatus');
+  statusEl.textContent = '🔄 取得中...';
+
+  try {
+    const today = new Date().toLocaleDateString('sv-SE');
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,precipitation,weathercode&daily=temperature_2m_min,temperature_2m_max&timezone=Asia%2FTokyo&models=jma_seamless&start_date=${today}&end_date=${today}`;
+    const res  = await fetch(url);
+    const data = await res.json();
+
+    const hours        = data.hourly.time;
+    const temps        = data.hourly.temperature_2m;
+    const precips      = data.hourly.precipitation;
+    const weatherCodes = data.hourly.weathercode;
+    const dailyMins    = data.daily.temperature_2m_min;
+    const dailyMaxs    = data.daily.temperature_2m_max;
+
+    const getTemp = (h) => {
+      const idx = hours.indexOf(`${today}T${String(h).padStart(2,'0')}:00`);
+      return idx >= 0 ? Math.round(temps[idx]) : null;
+    };
+
+    const m  = getTemp(7);
+    const n  = getTemp(13);
+    const ni = getTemp(20);
+    const minTemp = dailyMins?.length ? Math.round(dailyMins[0]) : Math.min(...temps.map(t => Math.round(t)));
+    const maxTemp = dailyMaxs?.length ? Math.round(dailyMaxs[0]) : Math.max(...temps.map(t => Math.round(t)));
+    if (m === null || n === null || ni === null) throw new Error('時刻データなし');
+
+    const rainText   = rainTiming(hours, precips, today);
+    const pollenText = estimatePollen();
+
+    document.getElementById('inputMorning').value = m;
+    document.getElementById('inputNoon').value    = n;
+    document.getElementById('inputNight').value   = ni;
+    document.getElementById('inputMin').value     = minTemp;
+    document.getElementById('inputMax').value     = maxTemp;
+    document.getElementById('pollen').textContent = pollenText;
+    document.getElementById('rain').textContent   = rainText;
+
+    // 天気ビジュアル更新
+    updateWeatherVisual(hours, precips, weatherCodes, today);
+
+    statusEl.textContent = '✓ 取得済';
+    setTimeout(() => { statusEl.textContent = ''; }, 2500);
+    onTempChange();
+
+    // 気温取得後にAPIキーがあれば自動生成
+    if (geminiKey) generateAdvice();
+
+  } catch(e) {
+    statusEl.textContent = '⚠️ 取得失敗';
+    console.error(e);
+  }
+}
+
+function onTempChange() {
+  const m  = parseInt(document.getElementById('inputMorning').value) || 0;
+  const n  = parseInt(document.getElementById('inputNoon').value)    || 0;
+  const ni = parseInt(document.getElementById('inputNight').value)   || 0;
+  const minTemp = parseInt(document.getElementById('inputMin').value) || 0;
+  const maxTemp = parseInt(document.getElementById('inputMax').value) || 0;
+  document.getElementById('dispMin').textContent    = minTemp;
+  document.getElementById('dispMax').textContent    = maxTemp;
+  document.getElementById('alertText').textContent   = getAlert(m, n, ni);
+}
+
+function getAlert(m, n, ni) {
+  const diff = n - m;
+  if (n <= 9)  return m <= 3 ? '外でスマホ触ろうとしたら手がかじかんで無理ぐらいめっちゃ寒い日' : '真冬が再び襲来な日';
+  if (n <= 14) return diff >= 7 ? '朝は冬の寒さで昼以降は和らぐ日' : '朝晩寒く昼も少し肌寒い日';
+  if (n <= 19) {
+    if (m <= 7)    return '朝だけ冬で昼以降は春っぽい日';
+    if (diff >= 7) return '朝晩寒く昼は寒さ和らぐ日';
+    return '朝晩肌寒く昼は少し和らぐ日';
+  }
+  if (n <= 24) {
+    if (m <= 9)    return '朝冬で昼春で夜秋の日';
+    if (diff >= 8) return '朝晩肌寒く昼は春の暖かさの日';
+    return '朝晩は寒く昼は春になる日';
+  }
+  return m <= 17 ? '朝だけ肌寒く昼以降は過ごしやすい日' : '朝晩涼しく昼は過ごしやすい日';
+}
+
+function getOutfitRule(m, n, ni) {
+  const diff = n - m;
+  if (n <= 9)  return '真冬装備。インナー：スウェット／パーカー＋カーディガン、またはヒートテック＋ニット。アウター：ダウン／MA-1／チェスターコート。手袋推奨。薄着厳禁。';
+  if (n <= 14) return diff >= 7
+    ? '朝晩は冬アウター（MA-1／チェスターコート）、昼以降はトレンチ／レザーに切り替え可。インナー：スウェット／パーカー／長袖シャツ＋カーディガン。'
+    : 'インナー：スウェット／パーカー／シャツ＋カーディガン。アウター：MA-1／キルティング／マウンテンパーカーなど冬アウター。';
+  if (n <= 19) return diff >= 7
+    ? '朝はMA-1／チェスターコートなど、昼以降はトレンチ／レザーに。インナー：パーカー／スウェット／長袖シャツ＋薄手カーディガン（暑がりはロンTのみ）。'
+    : 'インナー：スウェット／パーカー／長袖シャツ＋カーディガン（暑がりはロンTのみ）。アウター：トレンチ／レザー／ナイロンパーカー。';
+  if (n <= 24) return '春アウター。インナー：長袖シャツ／ロンT（朝晩だけカーディガン／ベスト追加）。アウター：トレンチ／コーチジャケット／レザー。昼間はアウター不要。';
+  return '初夏。半袖（寒がりは長袖シャツ）。薄手カーディガン／ジャケット程度。暑がりは半袖のみでOK。脱ぎ着しやすい服装を。';
+}
+
+async function generateAdvice() {
+  if (!geminiKey) return;
+
+  const m  = parseInt(document.getElementById('inputMorning').value) || 0;
+  const n  = parseInt(document.getElementById('inputNoon').value)    || 0;
+  const ni = parseInt(document.getElementById('inputNight').value)   || 0;
+  const pollen = document.getElementById('pollen').textContent;
+  const rain   = document.getElementById('rain').textContent;
+  const alert  = getAlert(m, n, ni);
+  const rule   = getOutfitRule(m, n, ni);
+
+  const btn        = document.getElementById('genBtn');
+  const loading    = document.getElementById('loading');
+  const result     = document.getElementById('aiResult');
+  const resultText = document.getElementById('aiResultText');
+
+  btn.disabled = true;
+  loading.classList.add('show');
+  result.classList.remove('show');
+
+  const prompt = `あなたはお笑い芸人「コットン西村」として、毎朝Xに服装アドバイスを投稿しています。
+以下のルールと気象データをもとに、西村さんのスタイルでアドバイスを1件生成してください。
+
+【気象データ】
+都市: ${currentCity}
+朝: ${m}℃ / 昼: ${n}℃ / 夜: ${ni}℃
+天気の性格: 「${alert}」
+花粉: ${pollen} / 雨: ${rain}
+
+【気温帯別 服装ルール】
+${rule}
+
+【文体ルール（実ツイートから抽出）】
+1. 必ず「【まだ家を出てない人へ】」で始める
+2. 「今日は今${m}℃昼${n}℃夜${ni}℃と「${alert}」です。」の形式で書く
+3. 「服は〜／〜＋〜でOKです。」とスラッシュ区切りで服を列挙
+4. 朝昼の気温差が7℃以上なら「［朝］〜　［昼以降］〜」と時間帯別に書く
+5. 花粉情報はユーモラスに（例：「鼻もげる花粉量」「金たわしで鼻洗いたい花粉量」「うんざりの花粉量」）
+6. 雨がある場合は「折りたたみ傘を」と添える
+7. 天気がよければ「洗濯日和」「外出日和」などを添える
+8. 必ず「僕を信じてください。」で締める
+9. 全体150〜220字。改行最小限。
+
+アドバイス本文のみ出力してください。`;
+
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiKey}`,
+      { method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ contents:[{ parts:[{ text: prompt }] }] }) }
+    );
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+    resultText.textContent = (data.candidates?.[0]?.content?.parts?.[0]?.text || 'エラー').trim();
+    result.classList.add('show');
+  } catch(e) {
+    resultText.textContent = `エラー: ${e.message}`;
+    result.classList.add('show');
+  } finally {
+    loading.classList.remove('show');
+    btn.disabled = false;
+  }
+}
+
+// 起動時に自動取得→自動生成
+fetchWeather('埼玉');
+</script>
+</body>
+</html>
