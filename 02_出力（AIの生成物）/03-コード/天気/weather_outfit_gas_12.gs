@@ -266,6 +266,48 @@ function getOutfitRule(m, n) {
   return '初夏。半袖（寒がりは長袖シャツ）。薄手カーディガン／ジャケット程度。暑がりは半袖のみでOK。脱ぎ着しやすい服装を。';
 }
 
+function getOutfitTweet(m, n) {
+  const diff = n - m;
+  if (n <= 9) {
+    return '服はスウェット＋カーディガン／ヒートテック＋ニットにダウン／MA-1／チェスターコートでOKです。';
+  }
+  if (n <= 14) {
+    if (diff >= 7) {
+      return '服は［朝］スウェット／パーカー＋冬アウター ［昼以降］長袖シャツ＋トレンチ／レザーでOKです。';
+    }
+    return '服はスウェット／パーカー＋カーディガンにMA-1／キルティング／マウンテンパーカーでOKです。';
+  }
+  if (n <= 19) {
+    if (diff >= 7) {
+      return '服は［朝］パーカー／スウェット＋MA-1 ［昼以降］ロンT／長袖シャツ＋トレンチ／レザーでOKです。';
+    }
+    return '服はロンT／長袖シャツ＋カーディガンにトレンチ／レザー／ナイロンパーカーでOKです。';
+  }
+  if (n <= 24) {
+    if (diff >= 7) {
+      return '服は［朝］長袖シャツ＋カーディガン ［昼以降］ロンT／長袖シャツのみでOKです。';
+    }
+    return '服は長袖シャツ／ロンTに朝晩だけカーディガン、昼はアウターなしでOKです。';
+  }
+  return '服は半袖に薄手カーディガン／ジャケットでOKです。暑がりは半袖のみでOKです。';
+}
+
+function getPollenJoke(pollenText) {
+  if (pollenText.indexOf('非常に多い') >= 0) return '鼻もげる花粉量です。';
+  if (pollenText.indexOf('多め') >= 0) return 'うんざりの花粉量です。';
+  if (pollenText.indexOf('やや多め') >= 0) return '地味に鼻を削ってくる花粉量です。';
+  return '花粉はひとまずおとなしいです。';
+}
+
+function buildFallbackAdvice(weather) {
+  const { morning: m, noon: n, night: ni, rainText, pollenText } = weather;
+  const alert = getAlert(m, n, ni);
+  const outfit = getOutfitTweet(m, n);
+  const pollen = getPollenJoke(pollenText);
+  const rain = rainText !== 'なし' ? '折りたたみ傘を。' : '外出日和です。';
+  return `【まだ家を出てない人へ】今日は今${m}℃昼${n}℃夜${ni}℃と「${alert}」です。${outfit}${pollen}${rain}僕を信じてください。`;
+}
+
 // ------------------------------------------------------------
 // Gemini API で服装アドバイス生成
 // ------------------------------------------------------------
@@ -301,14 +343,38 @@ ${rule}
 
   const url     = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`;
   const payload = JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] });
-  const options = { method: 'post', contentType: 'application/json', payload };
+  const options = { method: 'post', contentType: 'application/json', payload, muteHttpExceptions: true };
 
-  const res  = UrlFetchApp.fetch(url, options);
-  const data = JSON.parse(res.getContentText());
+  let lastError = '';
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    const res = UrlFetchApp.fetch(url, options);
+    const code = res.getResponseCode();
+    const body = res.getContentText();
+    let data = {};
+    try {
+      data = body ? JSON.parse(body) : {};
+    } catch (e) {
+      data = {};
+    }
 
-  if (data.error) throw new Error('Gemini API エラー: ' + data.error.message);
+    if (code === 200 && !data.error) {
+      return data.candidates[0].content.parts[0].text.trim();
+    }
 
-  return data.candidates[0].content.parts[0].text.trim();
+    lastError = data && data.error && data.error.message
+      ? data.error.message
+      : `HTTP ${code}`;
+
+    if (attempt < 3 && (code === 429 || code === 503 || code >= 500)) {
+      Utilities.sleep(1500 * attempt);
+      continue;
+    }
+
+    break;
+  }
+
+  Logger.log('Geminiフォールバック使用: ' + lastError);
+  return buildFallbackAdvice(weather);
 }
 
 // ------------------------------------------------------------
