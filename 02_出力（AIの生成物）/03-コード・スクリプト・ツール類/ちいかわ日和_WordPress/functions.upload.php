@@ -1,0 +1,620 @@
+<?php
+if ( !defined( 'ABSPATH' ) ) {
+exit;
+}
+
+// Jetpack OGP タグを消去
+add_filter( 'jetpack_enable_open_graph', '__return_false' );
+
+//コメントからEmailとウェブサイトを削除
+function my_comment_form_remove($arg) {
+$arg['email'] = '';
+$arg['url'] = '';
+return $arg;
+ }
+ add_filter('comment_form_default_fields', 'my_comment_form_remove');
+
+//コメント文言を変更
+function custom_comment_form($args) {
+	$args['comment_notes_before'] = '誹謗中傷等・他人を傷つけたりするようなコメントは禁止です。（コメントは承認制に変更。2025/8/22）';
+	$args['comment_notes_after'] = '';
+	$args['label_submit'] = '送信';
+	return $args;
+}
+add_filter('comment_form_defaults', 'custom_comment_form');
+
+//コメントフォームの「名前」の項目を変更
+add_filter('comment_form_default_fields', 'change_comment_name_fields');
+function change_comment_name_fields( $translated ) {
+$translated = str_ireplace( '名前', '名前（空欄でも可）', $translated );
+     return $translated;
+}
+
+//コメントの無記名を変更
+function rename_comment_anonymous( $comment_data ) {
+ if ( empty( trim( $comment_data['comment_author'] ) ) ) {
+ $comment_data['comment_author']='匿名のモブさん';
+ }
+ return $comment_data;
+}
+add_filter( 'preprocess_comment','rename_comment_anonymous', 2, 1 );
+
+// Twitterとinstagramのjs遅延読み込み
+function my_theme_enqueue_scripts() {
+    wp_enqueue_script( 'lazy-load-twinsta', get_stylesheet_directory_uri() . '/lazy-load-twinsta.js', array(), true );
+}
+add_action( 'wp_enqueue_scripts', 'my_theme_enqueue_scripts' );
+
+// コメントページのcanonicalを本ページに強制
+add_filter('get_canonical_url', function($canonical_url) {
+    if (is_singular() && get_query_var('cpage')) {
+        $canonical_url = get_permalink();
+    }
+    return $canonical_url;
+});
+
+
+/**
+ * ちいかわ日和 - カスタム投稿タイプ設定
+ * 追加先：functions.php の末尾
+ *
+ * 構成：
+ *  1. カスタム投稿タイプ「chiikawa_episode」登録
+ *  2. タクソノミー登録（キャラ・編・タグ）
+ *  3. カスタムフィールド（メタボックス）登録
+ *  4. 管理画面一覧にカスタムフィールドを列表示
+ *  5. ツイートID → 埋め込みコード自動出力ヘルパー
+ */
+
+
+/* ============================================================
+   1. カスタム投稿タイプ「chiikawa_episode」
+   ============================================================ */
+add_action( 'init', 'chiikawa_register_episode_post_type' );
+function chiikawa_register_episode_post_type() {
+    register_post_type( 'chiikawa_episode', [
+        'labels' => [
+            'name'               => 'ちいかわまとめ読み',
+            'singular_name'      => 'ちいかわ話',
+            'add_new'            => '新しい話を追加',
+            'add_new_item'       => '新しい話を追加',
+            'edit_item'          => '話を編集',
+            'new_item'           => '新しい話',
+            'view_item'          => '話を表示',
+            'search_items'       => '話を検索',
+            'not_found'          => '話が見つかりません',
+            'not_found_in_trash' => 'ゴミ箱に話はありません',
+        ],
+        'public'        => true,
+        'show_in_menu'  => true,
+        'menu_icon'     => 'dashicons-star-filled',
+        'supports'      => [ 'title', 'editor', 'thumbnail' ],
+        'has_archive'   => true,
+        'rewrite'       => [ 'slug' => 'episodes' ],
+        'show_in_rest'  => true,
+    ] );
+}
+
+
+/* ============================================================
+   2. タクソノミー登録
+   ============================================================ */
+add_action( 'init', 'chiikawa_register_taxonomies' );
+function chiikawa_register_taxonomies() {
+
+    register_taxonomy( 'chiikawa_character', 'chiikawa_episode', [
+        'labels' => [
+            'name'          => '登場キャラ',
+            'singular_name' => 'キャラ',
+            'search_items'  => 'キャラを検索',
+            'all_items'     => '全キャラ',
+            'edit_item'     => 'キャラを編集',
+            'add_new_item'  => '新しいキャラを追加',
+        ],
+        'hierarchical'  => false,
+        'show_in_rest'  => true,
+        'rewrite'       => [ 'slug' => 'character' ],
+    ] );
+
+    register_taxonomy( 'chiikawa_arc', 'chiikawa_episode', [
+        'labels' => [
+            'name'          => '編（ストーリー）',
+            'singular_name' => '編',
+            'search_items'  => '編を検索',
+            'all_items'     => '全ての編',
+            'edit_item'     => '編を編集',
+            'add_new_item'  => '新しい編を追加',
+        ],
+        'hierarchical'  => true,
+        'show_in_rest'  => true,
+        'rewrite'       => [ 'slug' => 'arc' ],
+    ] );
+
+    register_taxonomy( 'chiikawa_tag', 'chiikawa_episode', [
+        'labels' => [
+            'name'          => '話タグ',
+            'singular_name' => 'タグ',
+            'search_items'  => 'タグを検索',
+            'all_items'     => '全タグ',
+            'edit_item'     => 'タグを編集',
+            'add_new_item'  => '新しいタグを追加',
+        ],
+        'hierarchical'  => false,
+        'show_in_rest'  => true,
+        'rewrite'       => [ 'slug' => 'ep-tag' ],
+    ] );
+}
+
+
+/* ============================================================
+   3. カスタムフィールド（メタボックス）
+   ============================================================ */
+add_action( 'add_meta_boxes', 'chiikawa_add_meta_boxes' );
+function chiikawa_add_meta_boxes() {
+    add_meta_box(
+        'chiikawa_episode_meta',
+        '話の詳細情報',
+        'chiikawa_render_meta_box',
+        'chiikawa_episode',
+        'normal',
+        'high'
+    );
+}
+
+function chiikawa_render_meta_box( $post ) {
+    wp_nonce_field( 'chiikawa_save_meta', 'chiikawa_meta_nonce' );
+    $tweet_id    = get_post_meta( $post->ID, '_chiikawa_tweet_id',    true );
+    $posted_date = get_post_meta( $post->ID, '_chiikawa_posted_date', true );
+    $order_num   = get_post_meta( $post->ID, '_chiikawa_order_num',   true );
+    $anime_ep    = get_post_meta( $post->ID, '_chiikawa_anime_ep',    true );
+    $summary     = get_post_meta( $post->ID, '_chiikawa_summary',     true );
+    ?>
+    <table class="form-table" style="width:100%">
+        <tr>
+            <th style="width:160px"><label for="chiikawa_tweet_id">ツイートID <span style="color:red">*</span></label></th>
+            <td>
+                <input type="text" id="chiikawa_tweet_id" name="chiikawa_tweet_id"
+                       value="<?php echo esc_attr( $tweet_id ); ?>"
+                       style="width:320px" placeholder="例：1219541971363979264">
+                <p class="description">XのツイートURL末尾の数字。埋め込みコードが自動生成されます。</p>
+            </td>
+        </tr>
+        <tr>
+            <th><label for="chiikawa_posted_date">X投稿日 <span style="color:red">*</span></label></th>
+            <td>
+                <input type="date" id="chiikawa_posted_date" name="chiikawa_posted_date"
+                       value="<?php echo esc_attr( $posted_date ); ?>">
+                <p class="description">時系列ソートに使用します。</p>
+            </td>
+        </tr>
+        <tr>
+            <th><label for="chiikawa_order_num">連載順（通し番号）</label></th>
+            <td>
+                <input type="number" id="chiikawa_order_num" name="chiikawa_order_num"
+                       value="<?php echo esc_attr( $order_num ); ?>"
+                       style="width:100px" placeholder="例：142">
+                <p class="description">前の話・次の話ナビに使用します。</p>
+            </td>
+        </tr>
+        <tr>
+            <th><label for="chiikawa_anime_ep">アニメ話数</label></th>
+            <td>
+                <input type="number" id="chiikawa_anime_ep" name="chiikawa_anime_ep"
+                       value="<?php echo esc_attr( $anime_ep ); ?>"
+                       style="width:100px" placeholder="例：12">
+                <p class="description">アニメ化されている場合のみ入力。単話の場合は空欄でOKです。</p>
+            </td>
+        </tr>
+        <tr>
+            <th><label for="chiikawa_summary">話の概要（一言）</label></th>
+            <td>
+                <textarea id="chiikawa_summary" name="chiikawa_summary"
+                          rows="3" style="width:100%"
+                          placeholder="例：ちいかわが草むしり検定を受ける話。初めての挑戦に緊張気味。"><?php echo esc_textarea( $summary ); ?></textarea>
+                <p class="description">一覧ページのカード説明文に使用します。</p>
+            </td>
+        </tr>
+    </table>
+    <?php
+}
+
+add_action( 'save_post_chiikawa_episode', 'chiikawa_save_meta' );
+function chiikawa_save_meta( $post_id ) {
+    if ( ! isset( $_POST['chiikawa_meta_nonce'] ) ||
+         ! wp_verify_nonce( $_POST['chiikawa_meta_nonce'], 'chiikawa_save_meta' ) ) {
+        return;
+    }
+    if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) return;
+    if ( ! current_user_can( 'edit_post', $post_id ) ) return;
+
+    $fields = [
+        '_chiikawa_tweet_id'    => 'chiikawa_tweet_id',
+        '_chiikawa_posted_date' => 'chiikawa_posted_date',
+        '_chiikawa_order_num'   => 'chiikawa_order_num',
+        '_chiikawa_anime_ep'    => 'chiikawa_anime_ep',
+        '_chiikawa_summary'     => 'chiikawa_summary',
+    ];
+    foreach ( $fields as $meta_key => $post_key ) {
+        if ( isset( $_POST[ $post_key ] ) ) {
+            update_post_meta( $post_id, $meta_key, sanitize_text_field( $_POST[ $post_key ] ) );
+        }
+    }
+}
+
+
+/* ============================================================
+   4. 管理画面一覧にカスタム列を追加
+   ============================================================ */
+add_filter( 'manage_chiikawa_episode_posts_columns', 'chiikawa_add_admin_columns' );
+function chiikawa_add_admin_columns( $columns ) {
+    $new = [];
+    foreach ( $columns as $key => $value ) {
+        $new[ $key ] = $value;
+        if ( $key === 'title' ) {
+            $new['tweet_id']    = 'ツイートID';
+            $new['posted_date'] = 'X投稿日';
+            $new['order_num']   = '連載順';
+            $new['anime_ep']    = 'アニメ';
+            $new['arc']         = '編';
+        }
+    }
+    return $new;
+}
+
+add_action( 'manage_chiikawa_episode_posts_custom_column', 'chiikawa_render_admin_columns', 10, 2 );
+function chiikawa_render_admin_columns( $column, $post_id ) {
+    switch ( $column ) {
+        case 'tweet_id':
+            $id = get_post_meta( $post_id, '_chiikawa_tweet_id', true );
+            if ( $id ) {
+                echo '<a href="https://x.com/ngnchiikawa/status/' . esc_attr( $id ) . '" target="_blank">' . esc_html( $id ) . '</a>';
+            }
+            break;
+        case 'posted_date':
+            echo esc_html( get_post_meta( $post_id, '_chiikawa_posted_date', true ) );
+            break;
+        case 'order_num':
+            echo esc_html( get_post_meta( $post_id, '_chiikawa_order_num', true ) );
+            break;
+        case 'anime_ep':
+            $ep = get_post_meta( $post_id, '_chiikawa_anime_ep', true );
+            echo $ep ? esc_html( "第{$ep}話" ) : '<span style="color:#ccc">—</span>';
+            break;
+        case 'arc':
+            $terms = get_the_terms( $post_id, 'chiikawa_arc' );
+            if ( $terms && ! is_wp_error( $terms ) ) {
+                echo esc_html( implode( ', ', wp_list_pluck( $terms, 'name' ) ) );
+            }
+            break;
+    }
+}
+
+add_filter( 'manage_edit-chiikawa_episode_sortable_columns', 'chiikawa_sortable_columns' );
+function chiikawa_sortable_columns( $columns ) {
+    $columns['posted_date'] = 'posted_date';
+    $columns['order_num']   = 'order_num';
+    return $columns;
+}
+
+
+/* ============================================================
+   5. ツイートID → 埋め込みコード出力ヘルパー
+   ============================================================ */
+function chiikawa_tweet_embed( $post_id = null ) {
+    if ( ! $post_id ) $post_id = get_the_ID();
+    $tweet_id = get_post_meta( $post_id, '_chiikawa_tweet_id', true );
+    if ( ! $tweet_id ) return '';
+
+    $url = 'https://twitter.com/ngnchiikawa/status/' . esc_attr( $tweet_id );
+    ob_start();
+    ?>
+    <div class="chiikawa-tweet-wrap">
+        <blockquote class="twitter-tweet"
+                    data-lang="ja"
+                    data-cards="visible"
+                    data-conversation="none"
+        >
+            <a href="<?php echo esc_url( $url ); ?>"></a>
+        </blockquote>
+    </div>
+    <?php
+    return ob_get_clean();
+}
+
+add_action( 'wp_footer', 'chiikawa_enqueue_twitter_widgets' );
+function chiikawa_enqueue_twitter_widgets() {
+    if ( is_post_type_archive( 'chiikawa_episode' ) || is_singular( 'chiikawa_episode' ) || is_page('episodes-stats') ) {
+        echo '<script async src="https://platform.twitter.com/widgets.js" charset="utf-8"></script>';
+    }
+}
+
+
+/* ============================================================
+   初期データ：タクソノミー登録ヘルパー
+   ============================================================ */
+/*
+add_action( 'init', 'chiikawa_insert_initial_terms', 99 );
+function chiikawa_insert_initial_terms() {
+
+    $characters = [
+        'ちいかわ', 'ハチワレ', 'うさぎ',
+        'くりまんじゅう', 'ラッコ', 'モモンガ',
+        'シーサー', 'でかつよ', 'あのこ',
+        '古本屋', 'オデ', '鎧さん（労働）',
+        '鎧さん（ポシェット）', '鎧さん（ラーメン）',
+    ];
+    foreach ( $characters as $name ) {
+        if ( ! term_exists( $name, 'chiikawa_character' ) ) {
+            wp_insert_term( $name, 'chiikawa_character' );
+        }
+    }
+
+    $arcs = [
+        '単話', '草むしり検定編', 'なんとかバニア編',
+        'ほめられリボン編', '黒い流れ星編', '呪いの旅館編',
+        '島（セイレーン）編', '下剋上編', '監獄ゴブリン編',
+        '飢饉編', '5級検定編', '心霊写真編',
+    ];
+    foreach ( $arcs as $name ) {
+        if ( ! term_exists( $name, 'chiikawa_arc' ) ) {
+            wp_insert_term( $name, 'chiikawa_arc' );
+        }
+    }
+
+    $tags = [
+        '怖い回', '感動回', 'ほのぼの', '日常',
+        'バトル', '検定', '討伐', 'コラボ', '季節もの',
+        '笑える', '泣ける', '伏線', 'キャラ深掘り',
+    ];
+    foreach ( $tags as $name ) {
+        if ( ! term_exists( $name, 'chiikawa_tag' ) ) {
+            wp_insert_term( $name, 'chiikawa_tag' );
+        }
+    }
+}
+*/
+
+/**
+ * ちいかわ日和 - functions.php 追記コード
+ * ※ テーマ: AFFINGER対応版
+ */
+
+
+/* ============================================================
+   CSS / JS 読み込み
+   ============================================================ */
+add_action( 'wp_enqueue_scripts', 'chiikawa_enqueue_db_assets' );
+function chiikawa_enqueue_db_assets() {
+    if ( is_post_type_archive( 'chiikawa_episode' ) || is_singular( 'chiikawa_episode' ) || is_page('episodes-stats') ) {
+        wp_enqueue_style(
+            'chiikawa-db',
+            get_stylesheet_directory_uri() . '/css/chiikawa-db.css',
+            [ ],
+            '1.0.8'
+        );
+    }
+    if ( is_post_type_archive( 'chiikawa_episode' ) || is_page('episodes-stats') ) {
+        add_filter( 'affinger_is_sidebar', '__return_false' );
+    }
+}
+
+/* ============================================================
+   フィルターURL生成ヘルパー
+   ============================================================ */
+function chiikawa_filter_url( $overrides = [] ) {
+    $base = get_post_type_archive_link( 'chiikawa_episode' );
+    $params = array_merge( [
+        'character' => isset( $_GET['character'] ) ? sanitize_text_field( $_GET['character'] ) : '',
+        'arc'       => isset( $_GET['arc'] ) ? sanitize_text_field( $_GET['arc'] ) : '',
+        'tag'       => isset( $_GET['tag'] ) ? sanitize_text_field( $_GET['tag'] ) : '',
+        'ep_year'   => isset( $_GET['ep_year'] ) ? sanitize_text_field( $_GET['ep_year'] ) : '',
+        'ep_month'  => isset( $_GET['ep_month'] ) ? sanitize_text_field( $_GET['ep_month'] ) : '',
+        'sort'      => isset( $_GET['sort'] ) ? sanitize_text_field( $_GET['sort'] ) : '',
+    ], $overrides );
+    $params = array_filter( $params );
+    return $params ? $base . '?' . http_build_query( $params ) : $base;
+}
+
+/* ============================================================
+   ページネーション用クエリ変数
+   ============================================================ */
+add_filter( 'query_vars', function( $vars ) {
+    $vars[] = 'character';
+    $vars[] = 'arc';
+    $vars[] = 'tag';
+    $vars[] = 'sort';
+    $vars[] = 'ep_year';
+    $vars[] = 'ep_month';
+    return $vars;
+} );
+
+
+/* ============================================================
+   AFFINGER：タイトルタグ調整
+   ============================================================ */
+add_filter('wp_title_parts', function ($parts) {
+    if (is_post_type_archive('chiikawa_episode')) {
+        return ['ちいかわ 最新話・全話一覧'];
+    }
+
+    return $parts;
+}, 20);
+
+/* ============================================================
+   ちいかわ話：個別ページSEOヘルパー
+   ============================================================ */
+function chiikawa_episode_get_terms( $post_id, $taxonomy ) {
+    $terms = get_the_terms( $post_id, $taxonomy );
+    if ( ! $terms || is_wp_error( $terms ) ) {
+        return [];
+    }
+    return $terms;
+}
+
+function chiikawa_episode_term_names( $post_id, $taxonomy, $limit = 0 ) {
+    $terms = chiikawa_episode_get_terms( $post_id, $taxonomy );
+    if ( $limit > 0 ) {
+        $terms = array_slice( $terms, 0, $limit );
+    }
+    return wp_list_pluck( $terms, 'name' );
+}
+
+function chiikawa_episode_format_date_jp( $date ) {
+    if ( ! $date ) {
+        return '';
+    }
+
+    $timestamp = strtotime( $date );
+    if ( ! $timestamp ) {
+        return $date;
+    }
+
+    return date_i18n( 'Y年n月j日', $timestamp );
+}
+
+function chiikawa_episode_display_title( $post_id = null ) {
+    if ( ! $post_id ) {
+        $post_id = get_the_ID();
+    }
+
+    $title     = get_the_title( $post_id );
+    $order_num = get_post_meta( $post_id, '_chiikawa_order_num', true );
+
+    if ( $order_num && $title ) {
+        return sprintf( 'ちいかわ第%s話「%s」', $order_num, $title );
+    }
+
+    if ( $order_num ) {
+        return sprintf( 'ちいかわ第%s話', $order_num );
+    }
+
+    return $title ? sprintf( 'ちいかわ「%s」', $title ) : 'ちいかわエピソード';
+}
+
+function chiikawa_episode_seo_title( $post_id = null ) {
+    if ( ! $post_id ) {
+        $post_id = get_the_ID();
+    }
+
+    $chars = chiikawa_episode_term_names( $post_id, 'chiikawa_character', 2 );
+    $suffix = '登場キャラ・元ポスト・前後話まとめ';
+
+    if ( $chars ) {
+        $suffix = implode( '・', $chars ) . '登場回まとめ';
+    }
+
+    return chiikawa_episode_display_title( $post_id ) . '｜' . $suffix;
+}
+
+function chiikawa_episode_meta_description( $post_id = null ) {
+    if ( ! $post_id ) {
+        $post_id = get_the_ID();
+    }
+
+    $display_title = chiikawa_episode_display_title( $post_id );
+    $posted_date   = chiikawa_episode_format_date_jp( get_post_meta( $post_id, '_chiikawa_posted_date', true ) );
+    $chars         = chiikawa_episode_term_names( $post_id, 'chiikawa_character', 4 );
+    $arcs          = chiikawa_episode_term_names( $post_id, 'chiikawa_arc', 1 );
+
+    $parts = [ $display_title . 'の情報まとめ。' ];
+
+    if ( $posted_date ) {
+        $parts[] = '投稿日は' . $posted_date . '。';
+    }
+
+    if ( $chars ) {
+        $parts[] = '登場キャラは' . implode( '、', $chars ) . '。';
+    }
+
+    if ( $arcs ) {
+        $parts[] = '関連する編は' . $arcs[0] . '。';
+    }
+
+    $parts[] = '元ポスト、前後のエピソード、関連する登場回を確認できます。';
+
+    return wp_trim_words( implode( '', $parts ), 80, '' );
+}
+
+add_filter( 'document_title_parts', function ( $parts ) {
+    if ( is_singular( 'chiikawa_episode' ) ) {
+        $parts['title'] = chiikawa_episode_seo_title();
+    }
+
+    return $parts;
+}, 20 );
+
+add_filter( 'get_the_excerpt', function ( $excerpt, $post = null ) {
+    $post_id = $post instanceof WP_Post ? $post->ID : get_the_ID();
+    if ( get_post_type( $post_id ) === 'chiikawa_episode' && is_singular( 'chiikawa_episode' ) ) {
+        return chiikawa_episode_meta_description( $post_id );
+    }
+
+    return $excerpt;
+}, 20, 2 );
+
+add_action( 'wp_head', function () {
+    if ( ! is_singular( 'chiikawa_episode' ) ) {
+        return;
+    }
+
+    $post_id     = get_the_ID();
+    $title       = chiikawa_episode_seo_title( $post_id );
+    $description = chiikawa_episode_meta_description( $post_id );
+    $image       = get_the_post_thumbnail_url( $post_id, 'large' );
+
+    if ( ! $image ) {
+        $image = get_template_directory_uri() . '/images/no-img.png';
+    }
+
+    echo '<meta name="description" content="' . esc_attr( $description ) . '">' . "\n";
+    echo '<meta property="og:title" content="' . esc_attr( $title ) . '">' . "\n";
+    echo '<meta property="og:description" content="' . esc_attr( $description ) . '">' . "\n";
+    echo '<meta property="og:url" content="' . esc_url( get_permalink( $post_id ) ) . '">' . "\n";
+    echo '<meta name="twitter:title" content="' . esc_attr( $title ) . '">' . "\n";
+    echo '<meta name="twitter:description" content="' . esc_attr( $description ) . '">' . "\n";
+    echo '<meta name="twitter:image" content="' . esc_url( $image ) . '">' . "\n";
+}, 1 );
+
+add_action('wp_head', function () {
+    if (!is_post_type_archive('chiikawa_episode')) {
+        return;
+    }
+
+    $description = 'ちいかわの最新話をすぐ読める全話まとめページです。最新話から過去回まで一覧で探せます。';
+    $canonical = get_post_type_archive_link('chiikawa_episode');
+
+    if ($canonical) {
+        echo '<link rel="canonical" href="' . esc_url($canonical) . '">' . "\n";
+    }
+
+    echo '<meta name="description" content="' . esc_attr($description) . '">' . "\n";
+
+    if (isset($_GET['sort']) && $_GET['sort'] === 'asc') {
+        echo '<meta name="robots" content="noindex,follow">' . "\n";
+    }
+}, 1);
+
+add_filter( 'dynamic_sidebar_params', function( $params ) {
+    $params[0]['before_title'] = '<h2 class="widgettitle">';
+    $params[0]['after_title']  = '</h2>';
+    return $params;
+} );
+
+add_action( 'after_setup_theme', function() {
+    remove_action( 'wp_head', 'st_stmeta_robots_add_stmeta_robots_tag' );
+}, 99 );
+add_filter('wp_robots', 'chiikawa_biyori_comment_page_robots');
+function chiikawa_biyori_comment_page_robots($robots) {
+	if (is_admin()) {
+		return $robots;
+	}
+
+	if (is_singular() && get_query_var('cpage')) {
+		$robots['noindex'] = true;
+		$robots['follow'] = true;
+		$robots['max-image-preview'] = 'large';
+		unset($robots['index']);
+	}
+
+	return $robots;
+}

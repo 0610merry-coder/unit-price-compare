@@ -1,0 +1,8 @@
+①
+cd "c:\Users\user\Desktop\AI作業用フォルダ\chiikawa-relation-map"
+npm run build
+npm run start
+
+
+②
+http://localhost:3000
