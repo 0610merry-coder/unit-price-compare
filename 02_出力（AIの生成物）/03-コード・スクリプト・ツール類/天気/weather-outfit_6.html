@@ -275,6 +275,8 @@
 <script>
 const now = new Date();
 const days = ['日','月','火','水','木','金','土'];
+const WEATHER_MODEL = 'jma_msm';
+const CELL_SELECTION = 'nearest';
 document.getElementById('dateLabel').textContent = `${now.getMonth()+1}/${now.getDate()}（${days[now.getDay()]}）`;
 
 // APIキー
@@ -296,8 +298,8 @@ function saveKey() {
 
 // 都市定義
 const cities = {
-  '埼玉': { lat: 35.781, lon: 139.606 }, // 和光市
-  '東京': { lat: 35.694, lon: 139.753 }, // 東京（大手町）
+  '埼玉': { lat: 35.781, lon: 139.606, elevation: 41 }, // 和光市
+  '東京': { lat: 35.694, lon: 139.753, elevation: 6 }, // 東京（大手町）
 };
 let currentCity = '埼玉';
 
@@ -411,14 +413,22 @@ function updateWeatherVisual(hours, precips, weatherCodes, today) {
 
 // Open-Meteo で気温＋降水量＋天気コードを取得
 async function fetchWeather(city) {
-  const { lat, lon } = cities[city];
+  const { lat, lon, elevation } = cities[city];
   const statusEl = document.getElementById('weatherStatus');
   statusEl.textContent = '🔄 取得中...';
 
   try {
     const today = new Date().toLocaleDateString('sv-SE');
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,precipitation,weathercode&daily=temperature_2m_min,temperature_2m_max&timezone=Asia%2FTokyo&models=jma_seamless&start_date=${today}&end_date=${today}`;
-    const res  = await fetch(url);
+    const commonParams = `latitude=${lat}&longitude=${lon}&elevation=${elevation}&hourly=temperature_2m,precipitation,weathercode&daily=temperature_2m_min,temperature_2m_max&timezone=Asia%2FTokyo&cell_selection=${CELL_SELECTION}&start_date=${today}&end_date=${today}`;
+    const primaryUrl = `https://api.open-meteo.com/v1/jma?${commonParams}&models=${WEATHER_MODEL}`;
+    const fallbackUrl = `https://api.open-meteo.com/v1/forecast?${commonParams}`;
+    let res = await fetch(primaryUrl);
+    let modelLabel = 'JMA MSM';
+    if (!res.ok) {
+      res = await fetch(fallbackUrl);
+      modelLabel = 'Best Match';
+    }
+    if (!res.ok) throw new Error(`天気データ取得失敗 HTTP ${res.status}`);
     const data = await res.json();
 
     const hours        = data.hourly.time;
@@ -454,7 +464,7 @@ async function fetchWeather(city) {
     // 天気ビジュアル更新
     updateWeatherVisual(hours, precips, weatherCodes, today);
 
-    statusEl.textContent = '✓ 取得済';
+    statusEl.textContent = `✓ 取得済 ${modelLabel}`;
     setTimeout(() => { statusEl.textContent = ''; }, 2500);
     onTempChange();
 
@@ -475,7 +485,7 @@ function onTempChange() {
   const maxTemp = parseInt(document.getElementById('inputMax').value) || 0;
   document.getElementById('dispMin').textContent    = minTemp;
   document.getElementById('dispMax').textContent    = maxTemp;
-  document.getElementById('alertText').textContent   = getAlert(m, n, ni);
+  document.getElementById('alertText').textContent   = getAlert(minTemp, maxTemp, ni);
 }
 
 function getAlert(m, n, ni) {
@@ -514,10 +524,12 @@ async function generateAdvice() {
   const m  = parseInt(document.getElementById('inputMorning').value) || 0;
   const n  = parseInt(document.getElementById('inputNoon').value)    || 0;
   const ni = parseInt(document.getElementById('inputNight').value)   || 0;
+  const minTemp = parseInt(document.getElementById('inputMin').value) || 0;
+  const maxTemp = parseInt(document.getElementById('inputMax').value) || 0;
   const pollen = document.getElementById('pollen').textContent;
   const rain   = document.getElementById('rain').textContent;
-  const alert  = getAlert(m, n, ni);
-  const rule   = getOutfitRule(m, n, ni);
+  const alert  = getAlert(minTemp, maxTemp, ni);
+  const rule   = getOutfitRule(minTemp, maxTemp, ni);
 
   const btn        = document.getElementById('genBtn');
   const loading    = document.getElementById('loading');
@@ -533,7 +545,7 @@ async function generateAdvice() {
 
 【気象データ】
 都市: ${currentCity}
-朝: ${m}℃ / 昼: ${n}℃ / 夜: ${ni}℃
+現在目安: ${m}℃ / 最低: ${minTemp}℃ / 最高: ${maxTemp}℃ / 13時目安: ${n}℃ / 夜: ${ni}℃
 天気の性格: 「${alert}」
 花粉: ${pollen} / 雨: ${rain}
 
@@ -542,9 +554,9 @@ ${rule}
 
 【文体ルール（実ツイートから抽出）】
 1. 必ず「【まだ家を出てない人へ】」で始める
-2. 「今日は今${m}℃昼${n}℃夜${ni}℃と「${alert}」です。」の形式で書く
+2. 「今日は今${m}℃、最低${minTemp}℃最高${maxTemp}℃と「${alert}」です。」の形式で書く
 3. 「服は〜／〜＋〜でOKです。」とスラッシュ区切りで服を列挙
-4. 朝昼の気温差が7℃以上なら「［朝］〜　［昼以降］〜」と時間帯別に書く
+4. 最低・最高の気温差が7℃以上なら「［朝晩］〜　［昼以降］〜」と時間帯別に書く
 5. 花粉情報はユーモラスに（例：「鼻もげる花粉量」「金たわしで鼻洗いたい花粉量」「うんざりの花粉量」）
 6. 雨がある場合は「折りたたみ傘を」と添える
 7. 天気がよければ「洗濯日和」「外出日和」などを添える

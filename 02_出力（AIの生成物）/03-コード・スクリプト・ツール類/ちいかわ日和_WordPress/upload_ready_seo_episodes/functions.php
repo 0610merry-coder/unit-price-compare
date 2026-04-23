@@ -145,6 +145,158 @@ function chiikawa_register_taxonomies() {
     ] );
 }
 
+function chiikawa_character_thumb_meta_key() {
+    return '_chiikawa_character_thumb_id';
+}
+
+function chiikawa_character_get_thumb_id( $term_id ) {
+    return absint( get_term_meta( $term_id, chiikawa_character_thumb_meta_key(), true ) );
+}
+
+function chiikawa_character_get_thumb_url( $term_id, $size = 'medium' ) {
+    $attachment_id = chiikawa_character_get_thumb_id( $term_id );
+    if ( ! $attachment_id ) {
+        return '';
+    }
+
+    $image = wp_get_attachment_image_url( $attachment_id, $size );
+    return $image ? $image : '';
+}
+
+function chiikawa_character_render_thumb_add_field() {
+    wp_nonce_field( 'chiikawa_character_thumb_save', 'chiikawa_character_thumb_nonce' );
+    ?>
+    <div class="form-field term-group">
+        <label for="chiikawa-character-thumb-id">一覧サムネ画像</label>
+        <input type="hidden" id="chiikawa-character-thumb-id" name="chiikawa_character_thumb_id" value="">
+        <div class="chiikawa-character-thumb-preview" style="margin:10px 0;"></div>
+        <button type="button" class="button chiikawa-thumb-select">画像を選ぶ</button>
+        <button type="button" class="button-link-delete chiikawa-thumb-remove" style="display:none;margin-left:8px;">画像を外す</button>
+        <p class="description">一覧カードに表示するキャラ画像です。各話では、設定済みキャラの中から1枚だけ表示します。</p>
+    </div>
+    <?php
+}
+add_action( 'chiikawa_character_add_form_fields', 'chiikawa_character_render_thumb_add_field' );
+
+function chiikawa_character_render_thumb_edit_field( $term ) {
+    $attachment_id = chiikawa_character_get_thumb_id( $term->term_id );
+    $image_url     = $attachment_id ? wp_get_attachment_image_url( $attachment_id, 'thumbnail' ) : '';
+    wp_nonce_field( 'chiikawa_character_thumb_save', 'chiikawa_character_thumb_nonce' );
+    ?>
+    <tr class="form-field term-group-wrap">
+        <th scope="row"><label for="chiikawa-character-thumb-id">一覧サムネ画像</label></th>
+        <td>
+            <input type="hidden" id="chiikawa-character-thumb-id" name="chiikawa_character_thumb_id" value="<?php echo esc_attr( $attachment_id ); ?>">
+            <div class="chiikawa-character-thumb-preview" style="margin:10px 0;">
+                <?php if ( $image_url ) : ?>
+                    <img src="<?php echo esc_url( $image_url ); ?>" alt="" style="width:96px;height:96px;object-fit:cover;border:1px solid #dcdcde;border-radius:6px;">
+                <?php endif; ?>
+            </div>
+            <button type="button" class="button chiikawa-thumb-select">画像を選ぶ</button>
+            <button type="button" class="button-link-delete chiikawa-thumb-remove" style="<?php echo $image_url ? '' : 'display:none;'; ?>margin-left:8px;">画像を外す</button>
+            <p class="description">一覧カードに表示するキャラ画像です。各話では、設定済みキャラの中から1枚だけ表示します。</p>
+        </td>
+    </tr>
+    <?php
+}
+add_action( 'chiikawa_character_edit_form_fields', 'chiikawa_character_render_thumb_edit_field' );
+
+function chiikawa_character_save_thumb_meta( $term_id ) {
+    if (
+        ! isset( $_POST['chiikawa_character_thumb_nonce'] ) ||
+        ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['chiikawa_character_thumb_nonce'] ) ), 'chiikawa_character_thumb_save' )
+    ) {
+        return;
+    }
+
+    if ( ! current_user_can( 'manage_categories' ) ) {
+        return;
+    }
+
+    $attachment_id = isset( $_POST['chiikawa_character_thumb_id'] )
+        ? absint( wp_unslash( $_POST['chiikawa_character_thumb_id'] ) )
+        : 0;
+
+    if ( $attachment_id ) {
+        update_term_meta( $term_id, chiikawa_character_thumb_meta_key(), $attachment_id );
+    } else {
+        delete_term_meta( $term_id, chiikawa_character_thumb_meta_key() );
+    }
+}
+add_action( 'created_chiikawa_character', 'chiikawa_character_save_thumb_meta' );
+add_action( 'edited_chiikawa_character', 'chiikawa_character_save_thumb_meta' );
+
+function chiikawa_character_enqueue_thumb_admin_assets( $hook ) {
+    if ( ! in_array( $hook, [ 'edit-tags.php', 'term.php' ], true ) ) {
+        return;
+    }
+
+    $taxonomy = isset( $_GET['taxonomy'] ) ? sanitize_text_field( wp_unslash( $_GET['taxonomy'] ) ) : '';
+    if ( $taxonomy !== 'chiikawa_character' ) {
+        return;
+    }
+
+    wp_enqueue_media();
+}
+add_action( 'admin_enqueue_scripts', 'chiikawa_character_enqueue_thumb_admin_assets' );
+
+function chiikawa_character_thumb_admin_script() {
+    $screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+    if ( ! $screen || empty( $screen->taxonomy ) || $screen->taxonomy !== 'chiikawa_character' ) {
+        return;
+    }
+    ?>
+    <script>
+    jQuery(function($) {
+      function updateThumbBox(box, attachment) {
+        var preview = box.find('.chiikawa-character-thumb-preview');
+        var input = box.find('input[name="chiikawa_character_thumb_id"]');
+        var remove = box.find('.chiikawa-thumb-remove');
+
+        if (!attachment) {
+          input.val('');
+          preview.empty();
+          remove.hide();
+          return;
+        }
+
+        var url = attachment.url;
+        if (attachment.sizes && attachment.sizes.thumbnail) {
+          url = attachment.sizes.thumbnail.url;
+        }
+
+        input.val(attachment.id);
+        preview.html('<img src="' + url + '" alt="" style="width:96px;height:96px;object-fit:cover;border:1px solid #dcdcde;border-radius:6px;">');
+        remove.show();
+      }
+
+      $(document).on('click', '.chiikawa-thumb-select', function(e) {
+        e.preventDefault();
+        var box = $(this).closest('.form-field, td');
+        var frame = wp.media({
+          title: '一覧サムネ画像を選択',
+          button: { text: 'この画像を使う' },
+          multiple: false
+        });
+
+        frame.on('select', function() {
+          var attachment = frame.state().get('selection').first().toJSON();
+          updateThumbBox(box, attachment);
+        });
+
+        frame.open();
+      });
+
+      $(document).on('click', '.chiikawa-thumb-remove', function(e) {
+        e.preventDefault();
+        updateThumbBox($(this).closest('.form-field, td'), null);
+      });
+    });
+    </script>
+    <?php
+}
+add_action( 'admin_footer', 'chiikawa_character_thumb_admin_script' );
+
 
 /* ============================================================
    3. カスタムフィールド（メタボックス）
@@ -240,6 +392,91 @@ function chiikawa_save_meta( $post_id ) {
         }
     }
 }
+
+function chiikawa_episode_resequence_candidates() {
+    $posts = get_posts( [
+        'post_type'      => 'chiikawa_episode',
+        'post_status'    => 'publish',
+        'posts_per_page' => -1,
+        'orderby'        => 'date',
+        'order'          => 'ASC',
+        'fields'         => 'ids',
+    ] );
+
+    $items = [];
+    foreach ( $posts as $post_id ) {
+        $stored_order = (int) get_post_meta( $post_id, '_chiikawa_order_num', true );
+        $posted_date  = (string) get_post_meta( $post_id, '_chiikawa_posted_date', true );
+        $sort_date    = $posted_date !== '' ? $posted_date : get_post_field( 'post_date', $post_id );
+
+        $items[] = [
+            'post_id'      => (int) $post_id,
+            'stored_order' => $stored_order > 0 ? $stored_order : PHP_INT_MAX,
+            'sort_date'    => $sort_date,
+        ];
+    }
+
+    usort( $items, static function( $left, $right ) {
+        if ( $left['stored_order'] !== $right['stored_order'] ) {
+            return $left['stored_order'] <=> $right['stored_order'];
+        }
+
+        if ( $left['sort_date'] !== $right['sort_date'] ) {
+            return strcmp( $left['sort_date'], $right['sort_date'] );
+        }
+
+        return $left['post_id'] <=> $right['post_id'];
+    } );
+
+    return $items;
+}
+
+function chiikawa_resequence_episode_order_numbers() {
+    static $running = false;
+
+    if ( $running ) {
+        return;
+    }
+
+    $running = true;
+
+    $items = chiikawa_episode_resequence_candidates();
+    $number = 1;
+
+    foreach ( $items as $item ) {
+        $current = (int) get_post_meta( $item['post_id'], '_chiikawa_order_num', true );
+        if ( $current !== $number ) {
+            update_post_meta( $item['post_id'], '_chiikawa_order_num', $number );
+        }
+        $number++;
+    }
+
+    $running = false;
+}
+
+function chiikawa_maybe_resequence_episode_order_numbers( $post_id, $post = null ) {
+    if ( wp_is_post_revision( $post_id ) ) {
+        return;
+    }
+
+    if ( $post && $post->post_type !== 'chiikawa_episode' ) {
+        return;
+    }
+
+    if ( ! $post ) {
+        $post = get_post( $post_id );
+        if ( ! $post || $post->post_type !== 'chiikawa_episode' ) {
+            return;
+        }
+    }
+
+    chiikawa_resequence_episode_order_numbers();
+}
+
+add_action( 'save_post_chiikawa_episode', 'chiikawa_maybe_resequence_episode_order_numbers', 20, 2 );
+add_action( 'trashed_post', 'chiikawa_maybe_resequence_episode_order_numbers', 20, 1 );
+add_action( 'untrashed_post', 'chiikawa_maybe_resequence_episode_order_numbers', 20, 1 );
+add_action( 'deleted_post', 'chiikawa_maybe_resequence_episode_order_numbers', 20, 2 );
 
 
 /* ============================================================
@@ -392,10 +629,48 @@ function chiikawa_enqueue_db_assets() {
             [ ],
             '1.0.8'
         );
+
+        $inline_css = '
+        .episode-card-thumb{aspect-ratio:16/9;overflow:hidden;background:#f7f1e8;border-bottom:1px solid #eadfce}
+        .episode-card-thumb img{display:block;width:100%;height:100%;object-fit:cover}
+        .episode-card-thumb.thumb-character{display:flex;align-items:center;justify-content:center;padding:10px}
+        .episode-card-thumb.thumb-character img{object-fit:contain}
+        .episode-card.has-thumb .card-body{padding-top:14px}
+        ';
+        wp_add_inline_style( 'chiikawa-db', $inline_css );
     }
     if ( is_post_type_archive( 'chiikawa_episode' ) || is_page('episodes-stats') ) {
         add_filter( 'affinger_is_sidebar', '__return_false' );
     }
+}
+
+function chiikawa_episode_archive_thumb_data( $post_id, $size = 'medium_large' ) {
+    $characters = get_the_terms( $post_id, 'chiikawa_character' );
+    if ( $characters && ! is_wp_error( $characters ) ) {
+        foreach ( $characters as $character ) {
+            $image_url = chiikawa_character_get_thumb_url( $character->term_id, $size );
+            if ( $image_url ) {
+                return [
+                    'url'   => $image_url,
+                    'alt'   => $character->name . 'のサムネイル',
+                    'label' => $character->name,
+                    'type'  => 'character',
+                ];
+            }
+        }
+    }
+
+    $featured_image = get_the_post_thumbnail_url( $post_id, $size );
+    if ( $featured_image ) {
+        return [
+            'url'   => $featured_image,
+            'alt'   => get_the_title( $post_id ),
+            'label' => '',
+            'type'  => 'featured',
+        ];
+    }
+
+    return [];
 }
 
 /* ============================================================
@@ -407,8 +682,8 @@ function chiikawa_filter_url( $overrides = [] ) {
         'character' => isset( $_GET['character'] ) ? sanitize_text_field( $_GET['character'] ) : '',
         'arc'       => isset( $_GET['arc'] ) ? sanitize_text_field( $_GET['arc'] ) : '',
         'tag'       => isset( $_GET['tag'] ) ? sanitize_text_field( $_GET['tag'] ) : '',
-        'ep_year'   => isset( $_GET['ep_year'] ) ? sanitize_text_field( $_GET['ep_year'] ) : '',
-        'ep_month'  => isset( $_GET['ep_month'] ) ? sanitize_text_field( $_GET['ep_month'] ) : '',
+        'year'      => isset( $_GET['year'] ) ? sanitize_text_field( $_GET['year'] ) : '',
+        'month'     => isset( $_GET['month'] ) ? sanitize_text_field( $_GET['month'] ) : '',
         'sort'      => isset( $_GET['sort'] ) ? sanitize_text_field( $_GET['sort'] ) : '',
     ], $overrides );
     $params = array_filter( $params );
@@ -428,10 +703,120 @@ add_filter( 'query_vars', function( $vars ) {
     $vars[] = 'arc';
     $vars[] = 'tag';
     $vars[] = 'sort';
-    $vars[] = 'ep_year';
-    $vars[] = 'ep_month';
+    $vars[] = 'year';
+    $vars[] = 'month';
     return $vars;
 } );
+
+function chiikawa_episode_archive_term_name( $taxonomy, $slug ) {
+    if ( ! $slug ) {
+        return '';
+    }
+
+    $term = get_term_by( 'slug', $slug, $taxonomy );
+    if ( ! $term || is_wp_error( $term ) ) {
+        return '';
+    }
+
+    return $term->name;
+}
+
+function chiikawa_episode_archive_arc_label( $arc_name ) {
+    $arc_name = trim( (string) $arc_name );
+    if ( $arc_name === '' ) {
+        return '';
+    }
+
+    if ( preg_match( '/編/u', $arc_name ) || preg_match( '/(話|回)$/u', $arc_name ) ) {
+        return $arc_name;
+    }
+
+    return $arc_name . '編';
+}
+
+function chiikawa_episode_archive_current_url( $params = [] ) {
+    $base = get_post_type_archive_link( 'chiikawa_episode' );
+    if ( ! $base ) {
+        return '';
+    }
+
+    $params = array_filter( $params, static function( $value ) {
+        return $value !== '' && $value !== null;
+    } );
+
+    return $params ? $base . '?' . http_build_query( $params ) : $base;
+}
+
+function chiikawa_episode_archive_context() {
+    $char  = isset( $_GET['character'] ) ? sanitize_text_field( wp_unslash( $_GET['character'] ) ) : '';
+    $arc   = isset( $_GET['arc'] ) ? sanitize_text_field( wp_unslash( $_GET['arc'] ) ) : '';
+    $tag   = isset( $_GET['tag'] ) ? sanitize_text_field( wp_unslash( $_GET['tag'] ) ) : '';
+    $year  = isset( $_GET['year'] ) ? sanitize_text_field( wp_unslash( $_GET['year'] ) ) : '';
+    $month = isset( $_GET['month'] ) ? sanitize_text_field( wp_unslash( $_GET['month'] ) ) : '';
+    $sort  = isset( $_GET['sort'] ) ? sanitize_text_field( wp_unslash( $_GET['sort'] ) ) : '';
+    $paged = max( 1, (int) get_query_var( 'paged' ) );
+
+    $char_slug = rawurldecode( $char );
+    $arc_slug  = rawurldecode( $arc );
+    $tag_slug  = rawurldecode( $tag );
+
+    $char_name  = chiikawa_episode_archive_term_name( 'chiikawa_character', $char_slug );
+    $arc_name   = chiikawa_episode_archive_term_name( 'chiikawa_arc', $arc_slug );
+    $arc_label  = chiikawa_episode_archive_arc_label( $arc_name );
+    $tag_name   = chiikawa_episode_archive_term_name( 'chiikawa_tag', $tag_slug );
+
+    $has_primary_filter = ( $char_name && ! $arc_name ) || ( $arc_name && ! $char_name );
+    $has_extra_filter   = (bool) ( $tag || $year || $month || $paged > 1 || ( $sort && $sort !== 'desc' ) || ( $char_name && $arc_name ) );
+    $indexable_filter   = $has_primary_filter && ! $has_extra_filter;
+
+    $title       = 'ちいかわ 最新話・全話一覧';
+    $description = 'ちいかわの最新話をすぐ読める全話まとめページです。最新話から過去回まで一覧で探せます。';
+    $headline    = $title;
+    $lead        = 'ちいかわの最新話から過去回まで、連載順や登場キャラ、編ごとに探せる一覧ページです。気になる話をまとめて追いたいときに使えます。';
+    $canonical   = chiikawa_episode_archive_current_url();
+    $noindex     = false;
+
+    if ( $char_name && ! $arc_name && ! $has_extra_filter ) {
+        $title       = 'ちいかわ ' . $char_name . '登場回一覧';
+        $description = $char_name . 'が登場するちいかわの話を一覧でまとめています。最新話から過去回まで、登場順に確認できます。';
+        $headline    = $char_name . 'の登場回一覧';
+        $lead        = $char_name . 'が登場する話をまとめて読める一覧です。登場回を見返したいときや、関連エピソードを続けて追いたいときに使えます。';
+        $canonical   = chiikawa_episode_archive_current_url( [ 'character' => $char_slug ] );
+    } elseif ( $arc_name && ! $char_name && ! $has_extra_filter ) {
+        $title       = 'ちいかわ ' . $arc_label . '一覧';
+        $description = 'ちいかわの' . $arc_label . 'を一覧でまとめています。関連する話を順番に追いやすいように整理しています。';
+        $headline    = $arc_label . 'の話一覧';
+        $lead        = $arc_label . 'にまとまるエピソードを一覧で追えるページです。前後の流れをまとめて確認したいときに役立ちます。';
+        $canonical   = chiikawa_episode_archive_current_url( [ 'arc' => $arc_slug ] );
+    } elseif ( $char_name || $arc_name || $tag_name || $year || $month || $paged > 1 || ( $sort && $sort !== 'desc' ) ) {
+        $noindex   = true;
+        $canonical = chiikawa_episode_archive_current_url();
+
+        if ( $char_name ) {
+            $headline = $char_name . 'で絞り込んだ話一覧';
+            $lead     = $char_name . 'に関連する話を絞り込んだ一覧です。';
+        } elseif ( $arc_name ) {
+            $headline = $arc_name . 'で絞り込んだ話一覧';
+            $lead     = $arc_name . 'に関連する話を絞り込んだ一覧です。';
+        } elseif ( $tag_name ) {
+            $headline = $tag_name . 'タグの話一覧';
+            $lead     = $tag_name . 'の話を絞り込んだ一覧です。';
+        }
+    }
+
+    return [
+        'title'            => $title,
+        'description'      => $description,
+        'headline'         => $headline,
+        'lead'             => $lead,
+        'canonical'        => $canonical,
+        'noindex'          => $noindex,
+        'indexable_filter' => $indexable_filter,
+        'character_name'   => $char_name,
+        'arc_name'         => $arc_name,
+        'tag_name'         => $tag_name,
+    ];
+}
 
 
 /* ============================================================
@@ -439,7 +824,8 @@ add_filter( 'query_vars', function( $vars ) {
    ============================================================ */
 add_filter('wp_title_parts', function ($parts) {
     if (is_post_type_archive('chiikawa_episode')) {
-        return ['ちいかわ 最新話・全話一覧'];
+        $context = chiikawa_episode_archive_context();
+        return [ $context['title'] ];
     }
 
     if (is_singular('chiikawa_episode') && function_exists('chiikawa_episode_seo_title')) {
@@ -545,6 +931,11 @@ function chiikawa_episode_meta_description( $post_id = null ) {
 }
 
 add_filter( 'pre_get_document_title', function ( $title ) {
+    if ( is_post_type_archive( 'chiikawa_episode' ) ) {
+        $context = chiikawa_episode_archive_context();
+        return $context['title'] . ' - ' . get_bloginfo( 'name' );
+    }
+
     if ( is_singular( 'chiikawa_episode' ) ) {
         return chiikawa_episode_seo_title() . ' - ' . get_bloginfo( 'name' );
     }
@@ -553,6 +944,11 @@ add_filter( 'pre_get_document_title', function ( $title ) {
 }, 20 );
 
 add_filter( 'wp_title', function ( $title, $sep = '-' ) {
+    if ( is_post_type_archive( 'chiikawa_episode' ) ) {
+        $context = chiikawa_episode_archive_context();
+        return $context['title'] . ' ' . $sep . ' ' . get_bloginfo( 'name' );
+    }
+
     if ( is_singular( 'chiikawa_episode' ) ) {
         return chiikawa_episode_seo_title() . ' ' . $sep . ' ' . get_bloginfo( 'name' );
     }
@@ -592,24 +988,93 @@ add_action( 'wp_head', function () {
     echo '<meta name="twitter:image" content="' . esc_url( $image ) . '">' . "\n";
 }, 1 );
 
+add_action( 'wp_head', function() {
+    if ( ! is_singular( 'chiikawa_episode' ) ) {
+        return;
+    }
+
+    $post_id      = get_the_ID();
+    $title        = chiikawa_episode_seo_title( $post_id );
+    $description  = chiikawa_episode_meta_description( $post_id );
+    $posted_date  = get_post_meta( $post_id, '_chiikawa_posted_date', true );
+    $published    = $posted_date ? gmdate( 'c', strtotime( $posted_date ) ) : get_post_time( 'c', true, $post_id );
+    $modified     = get_post_modified_time( 'c', true, $post_id );
+    $characters   = chiikawa_episode_term_names( $post_id, 'chiikawa_character', 10 );
+    $image        = get_the_post_thumbnail_url( $post_id, 'large' );
+    $display_name = chiikawa_episode_display_title( $post_id );
+
+    if ( ! $image ) {
+        $image = get_template_directory_uri() . '/images/no-img.png';
+    }
+
+    $schema = [
+        '@context' => 'https://schema.org',
+        '@type' => 'Article',
+        'headline' => $title,
+        'name' => $display_name,
+        'description' => $description,
+        'url' => get_permalink( $post_id ),
+        'datePublished' => $published,
+        'dateModified' => $modified,
+        'mainEntityOfPage' => get_permalink( $post_id ),
+        'image' => [ $image ],
+        'author' => [
+            '@type' => 'Organization',
+            'name' => get_bloginfo( 'name' ),
+        ],
+        'publisher' => [
+            '@type' => 'Organization',
+            'name' => get_bloginfo( 'name' ),
+        ],
+        'about' => $characters,
+        'isPartOf' => [
+            '@type' => 'CollectionPage',
+            'name' => 'ちいかわ まとめ読み',
+            'url' => get_post_type_archive_link( 'chiikawa_episode' ),
+        ],
+    ];
+
+    echo '<script type="application/ld+json">' . wp_json_encode( $schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES ) . '</script>' . "\n";
+}, 5 );
+
 add_action('wp_head', function () {
     if (!is_post_type_archive('chiikawa_episode')) {
         return;
     }
 
-    $description = 'ちいかわの最新話をすぐ読める全話まとめページです。最新話から過去回まで一覧で探せます。';
-    $canonical = get_post_type_archive_link('chiikawa_episode');
+    $context = chiikawa_episode_archive_context();
+    $description = $context['description'];
+    $canonical = $context['canonical'];
 
     if ($canonical) {
         echo '<link rel="canonical" href="' . esc_url($canonical) . '">' . "\n";
     }
 
+    echo '<meta property="og:title" content="' . esc_attr($context['title']) . '">' . "\n";
     echo '<meta name="description" content="' . esc_attr($description) . '">' . "\n";
+    echo '<meta property="og:description" content="' . esc_attr($description) . '">' . "\n";
+    echo '<meta property="og:url" content="' . esc_url($canonical) . '">' . "\n";
+    echo '<meta property="og:type" content="website">' . "\n";
+    echo '<meta name="twitter:title" content="' . esc_attr($context['title']) . '">' . "\n";
+    echo '<meta name="twitter:description" content="' . esc_attr($description) . '">' . "\n";
 
-    if (isset($_GET['sort']) && $_GET['sort'] === 'asc') {
+    if ( $context['noindex'] ) {
         echo '<meta name="robots" content="noindex,follow">' . "\n";
     }
 }, 1);
+
+add_filter( 'wp_robots', function( $robots ) {
+    if ( is_post_type_archive( 'chiikawa_episode' ) ) {
+        $context = chiikawa_episode_archive_context();
+        if ( $context['noindex'] ) {
+            $robots['noindex'] = true;
+            $robots['follow'] = true;
+            unset( $robots['index'] );
+        }
+    }
+
+    return $robots;
+}, 20 );
 
 add_filter( 'dynamic_sidebar_params', function( $params ) {
     $params[0]['before_title'] = '<h2 class="widgettitle">';

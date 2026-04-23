@@ -41,6 +41,20 @@ def get_available_models():
     # faster-whisperではturboモデルに対応
     return ["turbo", "tiny", "base", "small", "medium", "large-v3"]
 
+def format_elapsed_time(seconds):
+    """経過時間を「分秒」形式で表示する"""
+    seconds = max(0, int(seconds))
+    minutes, remaining_seconds = divmod(seconds, 60)
+    return f"{minutes}分{remaining_seconds:02d}秒"
+
+def update_transcription_progress(progress_text, progress_bar, percent, elapsed_seconds):
+    """文字起こし中の進捗率と経過時間を更新する"""
+    safe_percent = min(100.0, max(0.0, percent))
+    progress_bar.progress(int(safe_percent))
+    progress_text.markdown(
+        f"文字起こし実行中... **{safe_percent:.1f}%** / 開始から **{format_elapsed_time(elapsed_seconds)}**"
+    )
+
 def main():
     """メイン関数"""
     st.title("⚡ Faster-Whisper 高速文字起こしツール")
@@ -100,6 +114,7 @@ def main():
         transcribe_button = st.button("文字起こし開始", type="primary")
 
         if transcribe_button:
+            process_start = time.time()
             with st.spinner("文字起こし処理中... (turboモデルは初回少しダウンロード時間があります)"):
                 with tempfile.NamedTemporaryFile(delete=False, suffix=f".{uploaded_file.name.split('.')[-1]}") as tmp_file:
                     tmp_file.write(uploaded_file.getvalue())
@@ -108,15 +123,16 @@ def main():
                 try:
                     load_start = time.time()
                     progress_text = st.empty()
-                    progress_text.text("モデルをロード中... (初回のみダウンロードあり)")
+                    progress_text.text(f"モデルをロード中... (初回のみダウンロードあり) / 開始から {format_elapsed_time(time.time() - process_start)}")
                     
                     model = load_faster_whisper_model(model_option)
                     
                     load_end = time.time()
-                    progress_text.text(f"モデルロード完了（{load_end - load_start:.2f}秒）")
+                    progress_text.text(f"モデルロード完了（{load_end - load_start:.2f}秒） / 開始から {format_elapsed_time(load_end - process_start)}")
 
                     transcribe_start = time.time()
-                    progress_text.text("文字起こし実行中... (裏で一生懸命計算しています!)")
+                    progress_bar = st.progress(0)
+                    update_transcription_progress(progress_text, progress_bar, 0.0, time.time() - process_start)
                     
                     options = {}
                     if language_option:
@@ -125,13 +141,13 @@ def main():
                     # faster-whisperの実行 (segmentsはジェネレータで返る)
                     # beam_size=1に変更することで、探索にかかる計算を最小限に抑え、処理時間を劇的に短縮します。
                     segments, info = model.transcribe(temp_filename, beam_size=1, **options)
+                    audio_duration = getattr(info, "duration", 0) or 0
                     
                     result_text = ""
                     table_data = []
                     timestamp_text = ""
 
                     # ジェネレータを回して実際の文字起こし処理を進める
-                    # （リアルタイムに進捗を表示することも可能ですが、今回はシンプルに全て読み込みます）
                     for segment in segments:
                         text = segment.text
                         result_text += text
@@ -146,11 +162,18 @@ def main():
                         })
                         timestamp_text += f"[{start_formatted} --> {end_formatted}] {text}\n"
 
+                        elapsed_seconds = time.time() - process_start
+                        if audio_duration > 0:
+                            percent = (segment.end / audio_duration) * 100
+                        else:
+                            percent = 0.0
+                        update_transcription_progress(progress_text, progress_bar, percent, elapsed_seconds)
+
                     transcribe_end = time.time()
-                    progress_text.empty()
                     
                     transcribe_time = transcribe_end - transcribe_start
-                    total_time = transcribe_end - load_start
+                    total_time = transcribe_end - process_start
+                    update_transcription_progress(progress_text, progress_bar, 100.0, total_time)
 
                     st.markdown("### 文字起こし結果")
                     st.success(f"処理完了（文字起こし: {transcribe_time:.2f}秒、合計: {total_time:.2f}秒） / 検出言語: {info.language} (確率: {info.language_probability:.2f})")

@@ -1,0 +1,2 @@
+cd "C:\Users\user\Desktop\AI作業用フォルダ\02_出力（AIの生成物）\03-コード・スクリプト・ツール類\note-url-collector"
+python .\note_collector.py --tags-file .\tags_sexless_related.txt --include-keywords セックスレス 夫婦レス 産後レス

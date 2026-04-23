@@ -5,27 +5,14 @@
  * 配置先: 使用中のテーマフォルダ直下
  */
 
-$archive_seo_title       = 'ちいかわ 最新話・全話一覧';
-$archive_seo_description = 'ちいかわの最新話をすぐ読める全話まとめページです。最新話はこちらから確認でき、過去回も一覧で探せます。';
-
-add_filter('document_title_parts', function ($parts) use ($archive_seo_title) {
-    if (is_post_type_archive('chiikawa_episode')) {
-        $parts['title'] = $archive_seo_title;
-    }
-
-    return $parts;
-});
-
-add_action('wp_head', function () use ($archive_seo_description) {
-    if (!is_post_type_archive('chiikawa_episode')) {
-        return;
-    }
-
-    echo '<meta name="description" content="' . esc_attr($archive_seo_description) . '">' . "\n";
-    echo '<meta property="og:description" content="' . esc_attr($archive_seo_description) . '">' . "\n";
-}, 1);
-
 get_header();
+
+$archive_context = function_exists('chiikawa_episode_archive_context')
+    ? chiikawa_episode_archive_context()
+    : [
+        'headline' => 'ちいかわ 最新話・全話一覧',
+        'lead'     => 'ちいかわの最新話から過去回まで、連載順や登場キャラ、編ごとに探せる一覧ページです。',
+    ];
 
 function chiikawa_normalize_filter_slug($value, $taxonomy) {
     $value = sanitize_text_field($value);
@@ -181,11 +168,12 @@ $total_count = wp_count_posts('chiikawa_episode')->publish;
         <div class="chiikawa-db-wrap">
 
           <div class="db-page-header">
-            <h1 class="db-page-title st-css-no">ちいかわ 最新話・全話一覧</h1>
+            <h1 class="db-page-title st-css-no"><?php echo esc_html($archive_context['headline']); ?></h1>
             <p class="db-page-desc">
-              ちいかわの最新話をすぐ読めるまとめページです。
-              最新話はこちらから確認でき、全<strong><?php echo number_format($total_count); ?></strong>話を最新順で一覧表示しています。
+              <?php echo esc_html($archive_context['lead']); ?>
+              全<strong><?php echo number_format($total_count); ?></strong>話の中から探せます。
             </p>
+            <p class="db-page-note">※記事タイトルは一部、便宜的に付けている場合があります。</p>
           </div>
 
           <div class="db-filter-bar">
@@ -308,8 +296,18 @@ $total_count = wp_count_posts('chiikawa_episode')->publish;
                 $chars       = get_the_terms($post_id, 'chiikawa_character');
                 $arcs        = get_the_terms($post_id, 'chiikawa_arc');
                 $ep_tags     = get_the_terms($post_id, 'chiikawa_tag');
+                $card_thumb  = function_exists('chiikawa_episode_archive_thumb_data')
+                    ? chiikawa_episode_archive_thumb_data($post_id, 'medium_large')
+                    : [];
                 ?>
-                <a href="<?php the_permalink(); ?>" class="episode-card">
+                <a href="<?php the_permalink(); ?>" class="episode-card<?php echo !empty($card_thumb['url']) ? ' has-thumb' : ''; ?>">
+                  <?php if (!empty($card_thumb['url'])): ?>
+                    <div class="episode-card-thumb<?php echo (!empty($card_thumb['type']) && $card_thumb['type'] === 'character') ? ' thumb-character' : ''; ?>">
+                      <img src="<?php echo esc_url($card_thumb['url']); ?>"
+                           alt="<?php echo esc_attr($card_thumb['alt']); ?>"
+                           loading="lazy">
+                    </div>
+                  <?php endif; ?>
                   <div class="card-body">
                     <div class="card-meta">
                       <?php if ($order_num): ?>

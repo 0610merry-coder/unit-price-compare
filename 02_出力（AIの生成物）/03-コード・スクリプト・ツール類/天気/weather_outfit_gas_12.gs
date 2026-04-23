@@ -8,6 +8,9 @@ const GEMINI_API_KEY = 'YOUR_GEMINI_API_KEY'; // Gemini APIキーを貼り付け
 const CITY           = '和光市';
 const LAT            = 35.781;
 const LON            = 139.606;
+const ELEVATION      = 41;      // 和光市役所付近の海抜（m）。気温の標高補正に使用。
+const WEATHER_MODEL  = 'jma_msm'; // 直近数日の日本向け精度を優先。失敗時はBest Matchへフォールバック。
+const CELL_SELECTION = 'nearest'; // 指定座標に最も近いグリッドを使う。
 
 // ------------------------------------------------------------
 // メイン関数（トリガーで毎朝7時に実行）
@@ -57,12 +60,39 @@ function sendDailyOutfitMail() {
 // ------------------------------------------------------------
 // Open-Meteo から気温・降水量・天気コードを取得
 // ------------------------------------------------------------
+function buildWeatherUrl(endpoint, model, startDate, endDate) {
+  const modelParam = model ? `&models=${encodeURIComponent(model)}` : '';
+  return `https://api.open-meteo.com/v1/${endpoint}?latitude=${LAT}&longitude=${LON}&elevation=${ELEVATION}&hourly=temperature_2m,precipitation,weathercode&daily=temperature_2m_min,temperature_2m_max&timezone=Asia%2FTokyo${modelParam}&cell_selection=${CELL_SELECTION}&start_date=${startDate}&end_date=${endDate}`;
+}
+
+function fetchWeatherData(today, dayAfter) {
+  const candidates = [
+    { endpoint: 'jma', model: WEATHER_MODEL, label: 'JMA MSM' },
+    { endpoint: 'forecast', model: '', label: 'Best Match' },
+  ];
+
+  let lastError = '';
+  for (const candidate of candidates) {
+    const url = buildWeatherUrl(candidate.endpoint, candidate.model, today, dayAfter);
+    const res = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+    const code = res.getResponseCode();
+    if (code === 200) {
+      Logger.log('天気モデル: ' + candidate.label + ' / cell=' + CELL_SELECTION + ' / elevation=' + ELEVATION + 'm');
+      return { data: JSON.parse(res.getContentText()), modelLabel: candidate.label };
+    }
+    lastError = `${candidate.label}: HTTP ${code}`;
+    Logger.log('天気データ取得失敗: ' + lastError);
+  }
+
+  throw new Error('天気データ取得失敗 (' + lastError + ')');
+}
+
 function fetchWeather() {
   const today = Utilities.formatDate(new Date(), 'Asia/Tokyo', 'yyyy-MM-dd');
 
   // 同じ日にすでに取得済みならキャッシュを返す（API上限対策）
   const props     = PropertiesService.getScriptProperties();
-  const cacheKey  = 'weather_cache_' + today;
+  const cacheKey  = `weather_cache_${today}_${WEATHER_MODEL}_${CELL_SELECTION}_${ELEVATION}`;
   const cached    = props.getProperty(cacheKey);
   if (cached) {
     Logger.log('キャッシュから取得');
@@ -73,24 +103,23 @@ function fetchWeather() {
   const tomorrow = Utilities.formatDate(d1, 'Asia/Tokyo', 'yyyy-MM-dd');
   const dayAfter = Utilities.formatDate(d2, 'Asia/Tokyo', 'yyyy-MM-dd');
 
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&hourly=temperature_2m,precipitation,weathercode&daily=temperature_2m_min,temperature_2m_max&timezone=Asia%2FTokyo&models=jma_seamless&start_date=${today}&end_date=${dayAfter}`;
-
-  const res = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
-  if (res.getResponseCode() === 429) {
+  let forecast;
+  try {
+    forecast = fetchWeatherData(today, dayAfter);
+  } catch (e) {
     // 昨日のキャッシュがあれば代用（前日データで近似）
     const allKeys = PropertiesService.getScriptProperties().getProperties();
     const lastKey = Object.keys(allKeys).filter(k => k.startsWith('weather_cache_')).sort().pop();
     if (lastKey) {
-      Logger.log('429エラー: 前回キャッシュで代用 (' + lastKey + ')');
+      Logger.log('天気APIエラー: 前回キャッシュで代用 (' + lastKey + ')');
       const old = JSON.parse(allKeys[lastKey]);
       old._fromCache = true;
       return old;
     }
-    throw new Error('Open-Meteo APIの1日の上限に達しました。明日の朝は正常に届きます。');
+    throw e;
   }
-  if (res.getResponseCode() !== 200) throw new Error('天気データ取得失敗 (HTTP ' + res.getResponseCode() + ')');
 
-  const data         = JSON.parse(res.getContentText());
+  const data         = forecast.data;
   const hours        = data.hourly.time;
   const temps        = data.hourly.temperature_2m;
   const precips      = data.hourly.precipitation;
@@ -107,9 +136,18 @@ function fetchWeather() {
 
   const getDailyTemps = (date) => {
     const idx = dailyDates.indexOf(date);
+    if (idx >= 0 && dailyMins[idx] != null && dailyMaxs[idx] != null) {
+      return {
+        min: Math.round(dailyMins[idx]),
+        max: Math.round(dailyMaxs[idx]),
+      };
+    }
+    const dayTemps = hours
+      .map((time, i) => time.startsWith(date + 'T') ? temps[i] : null)
+      .filter(t => t != null);
     return {
-      min: idx >= 0 ? Math.round(dailyMins[idx]) : null,
-      max: idx >= 0 ? Math.round(dailyMaxs[idx]) : null,
+      min: dayTemps.length ? Math.round(Math.min(...dayTemps)) : null,
+      max: dayTemps.length ? Math.round(Math.max(...dayTemps)) : null,
     };
   };
 
@@ -167,7 +205,13 @@ function fetchWeather() {
     timeline: getTimeline(dayAfter),
   };
 
-  const result = { morning, noon, night, minTemp, maxTemp, rainText, pollenText, umbrella, timelineData, today, tomorrow, dayAfter, tom, da };
+  const result = {
+    morning, noon, night, minTemp, maxTemp, rainText, pollenText, umbrella,
+    timelineData, today, tomorrow, dayAfter, tom, da,
+    weatherModel: forecast.modelLabel,
+    cellSelection: CELL_SELECTION,
+    elevation: ELEVATION,
+  };
 
   // 結果をキャッシュに保存（当日のみ有効）
   props.setProperty(cacheKey, JSON.stringify(result));
@@ -300,28 +344,28 @@ function getPollenJoke(pollenText) {
 }
 
 function buildFallbackAdvice(weather) {
-  const { morning: m, noon: n, night: ni, rainText, pollenText } = weather;
-  const alert = getAlert(m, n, ni);
-  const outfit = getOutfitTweet(m, n);
+  const { morning: m, night: ni, minTemp, maxTemp, rainText, pollenText } = weather;
+  const alert = getAlert(minTemp, maxTemp, ni);
+  const outfit = getOutfitTweet(minTemp, maxTemp);
   const pollen = getPollenJoke(pollenText);
   const rain = rainText !== 'なし' ? '折りたたみ傘を。' : '外出日和です。';
-  return `【まだ家を出てない人へ】今日は今${m}℃昼${n}℃夜${ni}℃と「${alert}」です。${outfit}${pollen}${rain}僕を信じてください。`;
+  return `【まだ家を出てない人へ】今日は今${m}℃、最低${minTemp}℃最高${maxTemp}℃と「${alert}」です。${outfit}${pollen}${rain}僕を信じてください。`;
 }
 
 // ------------------------------------------------------------
 // Gemini API で服装アドバイス生成
 // ------------------------------------------------------------
 function generateAdvice(weather) {
-  const { morning: m, noon: n, night: ni, rainText, pollenText } = weather;
-  const alert = getAlert(m, n, ni);
-  const rule  = getOutfitRule(m, n);
+  const { morning: m, noon: n, night: ni, minTemp, maxTemp, rainText, pollenText } = weather;
+  const alert = getAlert(minTemp, maxTemp, ni);
+  const rule  = getOutfitRule(minTemp, maxTemp);
 
   const prompt = `あなたはお笑い芸人「コットン西村」として、毎朝Xに服装アドバイスを投稿しています。
 以下のルールと気象データをもとに、西村さんのスタイルでアドバイスを1件生成してください。
 
 【気象データ】
 都市: ${CITY}
-朝: ${m}℃ / 昼: ${n}℃ / 夜: ${ni}℃
+現在目安: ${m}℃ / 最低: ${minTemp}℃ / 最高: ${maxTemp}℃ / 13時目安: ${n}℃ / 夜: ${ni}℃
 天気の性格: 「${alert}」
 花粉: ${pollenText} / 雨: ${rainText}
 
@@ -330,9 +374,9 @@ ${rule}
 
 【文体ルール（実ツイートから抽出）】
 1. 必ず「【まだ家を出てない人へ】」で始める
-2. 「今日は今${m}℃昼${n}℃夜${ni}℃と「${alert}」です。」の形式で書く
+2. 「今日は今${m}℃、最低${minTemp}℃最高${maxTemp}℃と「${alert}」です。」の形式で書く
 3. 「服は〜／〜＋〜でOKです。」とスラッシュ区切りで服を列挙
-4. 朝昼の気温差が7℃以上なら「［朝］〜　［昼以降］〜」と時間帯別に書く
+4. 最低・最高の気温差が7℃以上なら「［朝晩］〜　［昼以降］〜」と時間帯別に書く
 5. 花粉情報はユーモラスに（例：「鼻もげる花粉量」「金たわしで鼻洗いたい花粉量」）
 6. 雨がある場合は「折りたたみ傘を」と添える
 7. 天気がよければ「洗濯日和」「外出日和」などを添える
@@ -382,7 +426,7 @@ ${rule}
 // ------------------------------------------------------------
 function sendMail(weather, advice) {
   const { morning: m, noon: n, night: ni, minTemp, maxTemp, rainText, pollenText, umbrella, timelineData, today } = weather;
-  const alert    = getAlert(m, n, ni);
+  const alert    = getAlert(minTemp, maxTemp, ni);
   const dateStr  = Utilities.formatDate(new Date(), 'Asia/Tokyo', 'M月d日（E）');
   const subject  = `☀️ ${dateStr}の天気レポート【${CITY}】`;
 
@@ -529,7 +573,7 @@ function doGet() {
     const weather = fetchWeather();
     const advice  = generateAdvice(weather);
     const { morning: m, noon: n, night: ni, minTemp, maxTemp, rainText, pollenText, umbrella, timelineData } = weather;
-    const alert   = getAlert(m, n, ni);
+    const alert   = getAlert(minTemp, maxTemp, ni);
     const dateStr = Utilities.formatDate(new Date(), 'Asia/Tokyo', 'M月d日（E）');
 
     // 予報セクションHTML生成関数
