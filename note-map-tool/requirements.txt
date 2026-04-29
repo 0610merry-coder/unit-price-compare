@@ -1,4 +1,4 @@
 feedparser
 pandas
 pyyaml
-
+streamlit
