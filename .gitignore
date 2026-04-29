@@ -31,3 +31,12 @@ pyvenv.cfg
 
 # Environment variables
 .env
+
+# Unity generated files
+unity_train_simulator_prototype/train/Library/
+unity_train_simulator_prototype/train/Temp/
+unity_train_simulator_prototype/train/Logs/
+unity_train_simulator_prototype/train/UserSettings/
+unity_train_simulator_prototype/train/*.csproj
+unity_train_simulator_prototype/train/*.sln
+unity_train_simulator_prototype/train/*.slnx

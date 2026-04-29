@@ -22,6 +22,25 @@ while (have_posts()): the_post();
   $posted_date_jp = function_exists('chiikawa_episode_format_date_jp')
     ? chiikawa_episode_format_date_jp($posted_date)
     : $posted_date;
+  $episode_card_title = static function($episode_id) {
+    if ($episode_id instanceof WP_Post) {
+      $episode_id = $episode_id->ID;
+    }
+
+    $plain_title = function_exists('chiikawa_episode_plain_title')
+      ? chiikawa_episode_plain_title($episode_id)
+      : '';
+    if ($plain_title !== '') {
+      return $plain_title;
+    }
+
+    if (function_exists('chiikawa_episode_display_title')) {
+      return chiikawa_episode_display_title($episode_id);
+    }
+
+    $raw_title = trim((string) get_the_title($episode_id));
+    return $raw_title !== '' ? $raw_title : 'エピソード';
+  };
 
   // ===== 前後の話を取得（連載順ベース） =====
   $prev_ep = null;
@@ -53,22 +72,32 @@ while (have_posts()): the_post();
   // ===== 同じキャラが登場する話 =====
   $same_char_posts = [];
   if ($chars && !is_wp_error($chars)) {
-    $char_slugs = wp_list_pluck($chars, 'slug');
-    $same_char_q = new WP_Query([
-      'post_type'      => 'chiikawa_episode',
-      'posts_per_page' => 6,
-      'post__not_in'   => [$post_id],
-      'meta_key'       => '_chiikawa_order_num',
-      'orderby'        => 'meta_value_num',
-      'order'          => 'ASC',
-      'tax_query'      => [[
-        'taxonomy' => 'chiikawa_character',
-        'field'    => 'slug',
-        'terms'    => $char_slugs,
-      ]],
-    ]);
-    $same_char_posts = $same_char_q->posts;
-    wp_reset_postdata();
+    $char_slugs = array_values(array_filter(wp_list_pluck($chars, 'slug')));
+    if ($char_slugs) {
+      $same_char_args = [
+        'post_type'      => 'chiikawa_episode',
+        'posts_per_page' => 6,
+        'post__not_in'   => [$post_id],
+        'meta_key'       => '_chiikawa_order_num',
+        'orderby'        => 'meta_value_num',
+        'order'          => 'DESC',
+        'tax_query'      => [[
+          'taxonomy' => 'chiikawa_character',
+          'field'    => 'slug',
+          'terms'    => $char_slugs,
+          'operator' => count($char_slugs) > 1 ? 'AND' : 'IN',
+        ]],
+      ];
+
+      $same_char_q = new WP_Query($same_char_args);
+      if (!$same_char_q->have_posts() && count($char_slugs) > 1) {
+        $same_char_args['tax_query'][0]['operator'] = 'IN';
+        $same_char_q = new WP_Query($same_char_args);
+      }
+
+      $same_char_posts = $same_char_q->posts;
+      wp_reset_postdata();
+    }
   }
 
   // ===== 同じ編の話（サイドバー用） =====
@@ -82,7 +111,7 @@ while (have_posts()): the_post();
         'post__not_in'   => [$post_id],
         'meta_key'       => '_chiikawa_order_num',
         'orderby'        => 'meta_value_num',
-        'order'          => 'ASC',
+        'order'          => 'DESC',
         'tax_query'      => [[
           'taxonomy' => 'chiikawa_arc',
           'field'    => 'slug',
@@ -199,12 +228,13 @@ while (have_posts()): the_post();
             <div class="related-list">
               <?php foreach ($same_char_posts as $related):
                 $r_num = get_post_meta($related->ID, '_chiikawa_order_num', true);
+                $r_title = $episode_card_title($related->ID);
               ?>
                 <a href="<?php echo esc_url(get_permalink($related)); ?>" class="related-item">
                   <?php if ($r_num): ?>
                     <span class="related-num">#<?php echo esc_html($r_num); ?></span>
                   <?php endif; ?>
-                  <span class="related-title"><?php echo esc_html($related->post_title); ?></span>
+                  <span class="related-title"><?php echo esc_html($r_title); ?></span>
                 </a>
               <?php endforeach; ?>
             </div>
@@ -215,12 +245,13 @@ while (have_posts()): the_post();
             <div class="related-list">
               <?php foreach ($same_arc_posts as $related):
                 $r_num = get_post_meta($related->ID, '_chiikawa_order_num', true);
+                $r_title = $episode_card_title($related->ID);
               ?>
                 <a href="<?php echo esc_url(get_permalink($related)); ?>" class="related-item">
                   <?php if ($r_num): ?>
                     <span class="related-num">#<?php echo esc_html($r_num); ?></span>
                   <?php endif; ?>
-                  <span class="related-title"><?php echo esc_html($related->post_title); ?></span>
+                  <span class="related-title"><?php echo esc_html($r_title); ?></span>
                 </a>
               <?php endforeach; ?>
             </div>
@@ -232,9 +263,10 @@ while (have_posts()): the_post();
       <nav class="ep-nav">
         <div class="ep-nav-inner">
           <?php if ($prev_ep): ?>
+            <?php $prev_title = $episode_card_title($prev_ep->ID); ?>
             <a href="<?php echo esc_url(get_permalink($prev_ep)); ?>" class="ep-nav-btn prev">
               <span class="ep-nav-direction">← 前の話</span>
-              <span class="ep-nav-title"><?php echo esc_html($prev_ep->post_title); ?></span>
+              <span class="ep-nav-title"><?php echo esc_html($prev_title); ?></span>
             </a>
           <?php else: ?>
             <div class="ep-nav-btn prev disabled">最初の話です</div>
@@ -245,9 +277,10 @@ while (have_posts()): the_post();
           </a>
 
           <?php if ($next_ep): ?>
+            <?php $next_title = $episode_card_title($next_ep->ID); ?>
             <a href="<?php echo esc_url(get_permalink($next_ep)); ?>" class="ep-nav-btn next">
               <span class="ep-nav-direction">次の話 →</span>
-              <span class="ep-nav-title"><?php echo esc_html($next_ep->post_title); ?></span>
+              <span class="ep-nav-title"><?php echo esc_html($next_title); ?></span>
             </a>
           <?php else: ?>
             <div class="ep-nav-btn next disabled">最新の話です</div>
@@ -325,12 +358,13 @@ while (have_posts()): the_post();
             <div class="related-list">
               <?php foreach ($same_arc_posts as $related):
                 $r_num = get_post_meta($related->ID, '_chiikawa_order_num', true);
+                $r_title = $episode_card_title($related->ID);
               ?>
                 <a href="<?php echo esc_url(get_permalink($related)); ?>" class="related-item">
                   <?php if ($r_num): ?>
                     <span class="related-num">#<?php echo esc_html($r_num); ?></span>
                   <?php endif; ?>
-                  <span class="related-title"><?php echo esc_html($related->post_title); ?></span>
+                  <span class="related-title"><?php echo esc_html($r_title); ?></span>
                 </a>
               <?php endforeach; ?>
             </div>

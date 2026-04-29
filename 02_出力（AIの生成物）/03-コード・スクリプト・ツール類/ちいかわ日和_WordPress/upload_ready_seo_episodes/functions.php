@@ -448,6 +448,19 @@ function chiikawa_resequence_episode_order_numbers() {
         if ( $current !== $number ) {
             update_post_meta( $item['post_id'], '_chiikawa_order_num', $number );
         }
+
+        $raw_title = (string) get_post_field( 'post_title', $item['post_id'] );
+        $clean_title = function_exists( 'chiikawa_episode_strip_number_from_title' )
+            ? chiikawa_episode_strip_number_from_title( $raw_title )
+            : $raw_title;
+
+        if ( $clean_title !== '' && $clean_title !== $raw_title ) {
+            wp_update_post( [
+                'ID'         => $item['post_id'],
+                'post_title' => $clean_title,
+            ] );
+        }
+
         $number++;
     }
 
@@ -867,12 +880,50 @@ function chiikawa_episode_format_date_jp( $date ) {
     return date_i18n( 'Y年n月j日', $timestamp );
 }
 
+function chiikawa_episode_plain_title( $post_id = null ) {
+    if ( ! $post_id ) {
+        $post_id = get_the_ID();
+    }
+
+    $title = trim( (string) get_the_title( $post_id ) );
+    return chiikawa_episode_strip_number_from_title( $title );
+}
+
+function chiikawa_episode_strip_number_from_title( $title ) {
+    $title = trim( (string) $title );
+    if ( $title === '' ) {
+        return '';
+    }
+
+    $patterns = [
+        '/^\s*ちいかわ第[0-9０-９]+話[「『](.+)[」』]\s*$/u',
+        '/^\s*第[0-9０-９]+話[「『](.+)[」』]\s*$/u',
+        '/^\s*【\s*第[0-9０-９]+話\s*】\s*(.+)\s*$/u',
+    ];
+
+    foreach ( $patterns as $pattern ) {
+        if ( preg_match( $pattern, $title, $matches ) ) {
+            $title = trim( $matches[1] );
+            break;
+        }
+    }
+
+    $title = preg_replace( '/^\s*ちいかわ第[0-9０-９]+話\s*/u', '', $title );
+    $title = preg_replace( '/^\s*第[0-9０-９]+話\s*/u', '', $title );
+
+    $title = trim( $title );
+    $title = preg_replace( '/\A(?:["\']|「|『)+/u', '', $title );
+    $title = preg_replace( '/(?:["\']|」|』)+\z/u', '', $title );
+
+    return trim( $title );
+}
+
 function chiikawa_episode_display_title( $post_id = null ) {
     if ( ! $post_id ) {
         $post_id = get_the_ID();
     }
 
-    $title     = get_the_title( $post_id );
+    $title     = chiikawa_episode_plain_title( $post_id );
     $order_num = get_post_meta( $post_id, '_chiikawa_order_num', true );
 
     if ( $order_num && $title ) {

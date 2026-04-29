@@ -317,7 +317,9 @@ $total_count = wp_count_posts('chiikawa_episode')->publish;
                         <span class="card-date"><?php echo esc_html(substr($posted_date, 0, 7)); ?></span>
                       <?php endif; ?>
                     </div>
-                    <h2 class="card-title st-css-no"><?php the_title(); ?></h2>
+                    <h2 class="card-title st-css-no">
+                      <?php echo esc_html(function_exists('chiikawa_episode_plain_title') ? chiikawa_episode_plain_title($post_id) : get_the_title()); ?>
+                    </h2>
                     <div class="card-tags">
                       <?php if ($arcs && !is_wp_error($arcs)): ?>
                         <?php foreach ($arcs as $arc): ?>

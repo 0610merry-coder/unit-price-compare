@@ -1,0 +1,606 @@
+/* =========================================================
+   Design Tokens — 電車運転シミュレーター 仕様書デッキ
+   ========================================================= */
+:root {
+  /* Colors */
+  --bg:        #0E1116;   /* deep panel */
+  --bg-2:      #151A22;   /* card */
+  --bg-3:      #1C232E;   /* elevated */
+  --line:      #2A323F;   /* hairline */
+  --line-2:    #3B4554;
+  --ink:       #E7ECF3;   /* primary text */
+  --ink-2:     #A9B2BF;   /* secondary text */
+  --ink-3:     #6B7686;   /* tertiary / labels */
+  --amber:     #F5A524;   /* signal / running */
+  --cyan:      #4CC2D9;   /* speed / data */
+  --green:     #5BC07A;   /* OK */
+  --red:       #E5484D;   /* alert */
+  --rail:      #C2C9D2;   /* metallic accent */
+
+  /* Type scale (1920x1080 deck) */
+  --t-display: 96px;
+  --t-title:   64px;
+  --t-subtitle:44px;
+  --t-body:    34px;
+  --t-small:   28px;
+  --t-mono-l:  32px;
+  --t-mono:    26px;
+  --t-tag:     22px;   /* used only inside dense table cells */
+
+  /* Spacing */
+  --pad-t: 100px;
+  --pad-b: 80px;
+  --pad-x: 100px;
+  --gap-title: 52px;
+  --gap-item:  28px;
+
+  /* Font */
+  --f-jp: "Noto Sans JP", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+/* =========================================================
+   Base
+   ========================================================= */
+html, body { margin: 0; padding: 0; background: #000; }
+deck-stage { background: #000; }
+
+section {
+  font-family: var(--f-jp);
+  color: var(--ink);
+  background: var(--bg);
+  box-sizing: border-box;
+  overflow: hidden;
+  font-feature-settings: "palt";
+  letter-spacing: 0.01em;
+}
+
+* { box-sizing: border-box; }
+
+/* =========================================================
+   Slide frame
+   ========================================================= */
+.frame {
+  width: 100%;
+  height: 100%;
+  padding: var(--pad-t) var(--pad-x) var(--pad-b);
+  display: flex;
+  flex-direction: column;
+}
+
+.frame.tight { padding-top: 80px; padding-bottom: 60px; }
+
+/* Header band — top label + slide title */
+.eyebrow {
+  font-family: var(--f-mono);
+  font-size: var(--t-small);
+  color: var(--amber);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.eyebrow .dot {
+  width: 12px; height: 12px; border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 18px var(--amber);
+}
+.eyebrow .num {
+  color: var(--ink-3);
+  margin-left: auto;
+  font-size: var(--t-small);
+  letter-spacing: 0.1em;
+}
+
+.title {
+  font-size: var(--t-title);
+  font-weight: 700;
+  line-height: 1.15;
+  margin-top: 24px;
+  letter-spacing: 0.005em;
+}
+.subtitle {
+  font-size: var(--t-subtitle);
+  font-weight: 500;
+  color: var(--ink-2);
+  margin-top: 16px;
+  line-height: 1.3;
+}
+
+.body { font-size: var(--t-body); line-height: 1.5; }
+.small { font-size: var(--t-small); color: var(--ink-2); line-height: 1.5; }
+.mono { font-family: var(--f-mono); }
+
+/* =========================================================
+   Cover
+   ========================================================= */
+.cover {
+  background:
+    radial-gradient(1200px 600px at 80% 20%, rgba(245,165,36,0.08), transparent 60%),
+    radial-gradient(900px 500px at 10% 90%, rgba(76,194,217,0.08), transparent 60%),
+    var(--bg);
+  padding: var(--pad-t) var(--pad-x) var(--pad-b);
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 80px;
+}
+.cover .left { display: flex; flex-direction: column; justify-content: space-between; }
+.cover h1 {
+  font-size: var(--t-display);
+  font-weight: 800;
+  margin: 0;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+.cover h1 .accent { color: var(--amber); }
+.cover .meta {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 32px 60px;
+  font-family: var(--f-mono);
+  font-size: var(--t-small);
+  color: var(--ink-2);
+  border-top: 1px solid var(--line);
+  padding-top: 36px;
+}
+.cover .meta .k { color: var(--ink-3); font-size: 24px; letter-spacing: 0.12em; text-transform: uppercase; }
+.cover .meta .v { color: var(--ink); margin-top: 8px; font-size: var(--t-small); }
+
+/* Right panel — abstract speedometer/HUD glyph (geometric only) */
+.hud-glyph {
+  position: relative;
+  align-self: stretch;
+  border: 1px solid var(--line);
+  background:
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.02) 0 1px, transparent 1px 80px),
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.02) 0 1px, transparent 1px 80px),
+    var(--bg-2);
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 36px;
+  font-family: var(--f-mono);
+  color: var(--ink-3);
+  font-size: var(--t-small);
+}
+.hud-glyph .corner { display: flex; justify-content: space-between; }
+.hud-glyph .speed {
+  font-size: 200px;
+  color: var(--cyan);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  align-self: center;
+  line-height: 1;
+}
+.hud-glyph .speed .unit { font-size: 56px; color: var(--ink-2); margin-left: 12px; }
+
+/* =========================================================
+   Generic two-column layout
+   ========================================================= */
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 60px;
+  flex: 1;
+  min-height: 0;
+}
+.two-col.lead { grid-template-columns: 1.1fr 1fr; }
+
+/* =========================================================
+   Cards / pillars
+   ========================================================= */
+.pillars {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 32px;
+  margin-top: var(--gap-title);
+  flex: 1;
+  min-height: 0;
+}
+.pillar {
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 44px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.pillar .num {
+  font-family: var(--f-mono);
+  font-size: 40px;
+  color: var(--amber);
+  letter-spacing: 0.1em;
+}
+.pillar .h {
+  font-size: 38px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.pillar .p {
+  font-size: var(--t-small);
+  color: var(--ink-2);
+  line-height: 1.55;
+}
+
+/* =========================================================
+   Spec table — used on every spec slide
+   ========================================================= */
+.spec {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-small);
+  color: var(--ink);
+}
+.spec th, .spec td {
+  text-align: left;
+  vertical-align: top;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--line);
+  line-height: 1.45;
+}
+.spec th {
+  font-family: var(--f-mono);
+  font-weight: 500;
+  color: var(--ink-3);
+  font-size: 24px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  width: 220px;
+  background: transparent;
+  border-bottom: 1px solid var(--line-2);
+}
+.spec td .mono { color: var(--cyan); }
+.spec tr:last-child th, .spec tr:last-child td { border-bottom: none; }
+
+/* Compact spec for screen-list */
+.list {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 28px;
+}
+.list th, .list td {
+  text-align: left;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+.list thead th {
+  font-family: var(--f-mono);
+  color: var(--ink-3);
+  font-size: 24px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-weight: 500;
+  border-bottom: 1px solid var(--line-2);
+}
+.list td .id { font-family: var(--f-mono); color: var(--cyan); }
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--f-mono);
+  font-size: 24px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  letter-spacing: 0.08em;
+}
+.tag.flutter { color: #6BC1FF; border-color: #2C5A7A; background: rgba(107,193,255,0.06); }
+.tag.unity   { color: #F5A524; border-color: #5A411A; background: rgba(245,165,36,0.06); }
+.tag.both    { color: var(--rail); border-color: var(--line-2); }
+
+/* =========================================================
+   Wireframe boxes
+   ========================================================= */
+.wire {
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  position: relative;
+  overflow: hidden;
+}
+.wire .stripe {
+  background:
+    repeating-linear-gradient(135deg,
+      rgba(255,255,255,0.025) 0 12px,
+      transparent 12px 24px);
+  border: 1px dashed var(--line-2);
+  color: var(--ink-3);
+  font-family: var(--f-mono);
+  font-size: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 2px;
+}
+.wire .label {
+  position: absolute;
+  top: 14px; left: 16px;
+  font-family: var(--f-mono);
+  font-size: 20px;
+  letter-spacing: 0.14em;
+  color: var(--ink-3);
+  text-transform: uppercase;
+}
+
+/* Phone frame for Flutter screens (portrait) */
+.phone {
+  width: 340px;
+  height: 700px;
+  max-height: 700px;
+  min-height: 700px;
+  flex: 0 0 340px;
+  background: #000;
+  border: 1px solid var(--line-2);
+  border-radius: 36px;
+  padding: 12px;
+  margin: 0 auto;
+  flex-shrink: 0;
+  flex-grow: 0;
+  align-self: center;
+  box-sizing: content-box;
+}
+.phone-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  overflow: hidden;
+}
+.phone .screen {
+  width: 100%; height: 100%;
+  background: var(--bg-2);
+  border-radius: 24px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  font-size: 16px;
+}
+
+/* Landscape frame for Unity screens */
+.tablet {
+  aspect-ratio: 16 / 9;
+  background: #000;
+  border: 1px solid var(--line-2);
+  border-radius: 18px;
+  padding: 10px;
+  flex: 1;
+  min-height: 0;
+}
+.tablet .screen {
+  width: 100%; height: 100%;
+  background: linear-gradient(180deg, #1a2230 0%, #0E1116 100%);
+  border-radius: 10px;
+  position: relative;
+  overflow: hidden;
+}
+
+/* =========================================================
+   Section header slide
+   ========================================================= */
+.section-header {
+  background: var(--bg);
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  align-items: center;
+  padding: var(--pad-t) var(--pad-x) var(--pad-b);
+  gap: 80px;
+}
+.section-header .num {
+  font-family: var(--f-mono);
+  font-size: 220px;
+  color: var(--amber);
+  font-weight: 600;
+  line-height: 1;
+}
+.section-header .h {
+  font-size: 88px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.section-header .sub {
+  font-size: var(--t-subtitle);
+  color: var(--ink-2);
+  margin-top: 24px;
+  line-height: 1.4;
+}
+
+/* =========================================================
+   Flow diagram
+   ========================================================= */
+.flow {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  margin-top: var(--gap-title);
+}
+
+/* Flutter / Unity legend */
+.legend {
+  display: flex;
+  gap: 40px;
+  font-family: var(--f-mono);
+  font-size: 24px;
+  color: var(--ink-2);
+  margin-top: 32px;
+}
+.legend .swatch {
+  display: inline-block;
+  width: 18px; height: 18px;
+  margin-right: 12px;
+  vertical-align: middle;
+  border-radius: 3px;
+}
+.legend .flutter .swatch { background: #6BC1FF; }
+.legend .unity .swatch   { background: var(--amber); }
+
+/* =========================================================
+   Token swatches
+   ========================================================= */
+.tokens {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+  margin-top: var(--gap-title);
+}
+.token {
+  background: var(--bg-2);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 20px;
+}
+.token .sw {
+  height: 100px;
+  border-radius: 3px;
+  margin-bottom: 18px;
+  border: 1px solid var(--line);
+}
+.token .name {
+  font-family: var(--f-mono);
+  font-size: 22px;
+  color: var(--ink);
+}
+.token .hex {
+  font-family: var(--f-mono);
+  font-size: 20px;
+  color: var(--ink-3);
+  margin-top: 4px;
+}
+
+/* =========================================================
+   HUD wireframe (Unity)
+   ========================================================= */
+.hud-wire {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  font-family: var(--f-mono);
+  color: var(--ink-2);
+}
+.hud-wire .hud-box {
+  position: absolute;
+  border: 1px solid var(--cyan);
+  background: rgba(76,194,217,0.06);
+  color: var(--cyan);
+  font-size: 18px;
+  padding: 6px 10px;
+  border-radius: 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.hud-wire .hud-box .lab { color: var(--ink-3); font-size: 14px; letter-spacing: 0.1em; }
+.hud-wire .hud-box.amber { border-color: var(--amber); background: rgba(245,165,36,0.06); color: var(--amber); }
+.hud-wire .hud-box.ok    { border-color: var(--green); background: rgba(91,192,122,0.06); color: var(--green); }
+
+/* Scenery silhouettes (rectangles only) */
+.scene-strip {
+  position: absolute;
+  left: 0; right: 0;
+  background: linear-gradient(0deg, #2A323F 0%, transparent 100%);
+}
+.rail-stripe {
+  position: absolute;
+  left: 0; right: 0;
+  background: repeating-linear-gradient(90deg,
+    transparent 0 60px,
+    rgba(231,236,243,0.15) 60px 80px);
+}
+
+/* ----- Realistic-ish cab HUD (darker, frame-mounted) ----- */
+.cab {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 36%;
+  background:
+    linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.85) 40%, #07090c 100%);
+  border-top: 1px solid #1a1f28;
+  pointer-events: none;
+}
+.cab .panel {
+  position: absolute;
+  bottom: 14px;
+  background: linear-gradient(180deg, #15191f 0%, #0a0d11 100%);
+  border: 1px solid #2a323f;
+  border-radius: 4px;
+  padding: 10px 14px;
+  font-family: var(--f-mono);
+  color: #d6dbe3;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.04), 0 4px 18px rgba(0,0,0,0.6);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cab .panel .lab {
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: #5a6371;
+  text-transform: uppercase;
+}
+.cab .panel .val {
+  font-size: 24px;
+  color: #e7ecf3;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.cab .panel.amber .val { color: var(--amber); text-shadow: 0 0 12px rgba(245,165,36,0.4); }
+.cab .panel.cyan .val  { color: var(--cyan);  text-shadow: 0 0 12px rgba(76,194,217,0.45); }
+.cab .panel.red .val   { color: var(--red);   text-shadow: 0 0 12px rgba(229,72,77,0.4); }
+
+/* Speedometer in cab — segmented */
+.speedo {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  width: 320px;
+  background: #07090c;
+  border: 1px solid #2a323f;
+  border-radius: 6px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: inset 0 0 24px rgba(0,0,0,0.8), 0 4px 18px rgba(0,0,0,0.6);
+}
+.speedo .digits {
+  font-family: var(--f-mono);
+  font-size: 56px;
+  font-weight: 700;
+  color: var(--cyan);
+  letter-spacing: 0.04em;
+  text-shadow: 0 0 18px rgba(76,194,217,0.55);
+  line-height: 1;
+}
+.speedo .ghost {
+  position: absolute;
+  font-family: var(--f-mono);
+  font-size: 56px;
+  color: rgba(76,194,217,0.06);
+  letter-spacing: 0.04em;
+  line-height: 1;
+  pointer-events: none;
+}
+.speedo .unit { font-family: var(--f-mono); font-size: 14px; color: #5a6371; letter-spacing: 0.18em; }
+
+/* Notch indicator — vertical step bar */
+.notch {
+  position: absolute;
+  bottom: 24px;
+  width: 78px;
+  background: #07090c;
+  border: 1px solid #2a323f;
+  border-radius: 4px;
+  padding: 8px;
+  box-shadow: inset 0 0 16px rgba(0,0,0,0.7);
+}
+.notch .label { font-family: var(--f-mono); font-size: 10px; letter-spacing:0.16em; color: #5a6371; text-align:center; margin-bottom: 6px; }
+.notch .bars { display:flex; flex-direction:column; gap: 3px; }
+.notch .bars .b { height: 6px; background: #1a1f28; border-radius: 1px; }
+.notch .bars .b.on { background: var(--amber); box-shadow: 0 0 6px rgba(245,165,36,0.6); }
+.notch .bars .b.brake.on { background: var(--cyan); box-shadow: 0 0 6px rgba(76,194,217,0.6); }
+.notch .cur { font-family: var(--f-mono); font-size: 18px; color:#e7ecf3; text-align:center; margin-top:6px; }

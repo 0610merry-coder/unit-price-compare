@@ -1,0 +1,22 @@
+{
+  "engine": "google",
+  "maxRank": 50,
+  "sleepSeconds": 8,
+  "saveHtml": false,
+  "outputDir": "outputs",
+  "pythonPath": "python",
+  "targets": [
+    {
+      "name": "chiikawa-biyori",
+      "target": "chiikawa-biyori.com/",
+      "keywordsFile": "keywords.txt",
+      "enabled": true
+    },
+    {
+      "name": "site2",
+      "target": "example.com",
+      "keywordsFile": "keywords_site2.txt",
+      "enabled": false
+    }
+  ]
+}

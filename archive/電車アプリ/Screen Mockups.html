@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>電車アプリ 画面モック</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800;900&family=DotGothic16&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', 'M PLUS Rounded 1c', system-ui, sans-serif;
+    background: #EEE7D8;
+    color: #1F2937;
+    -webkit-font-smoothing: antialiased;
+    padding: 56px 24px 80px;
+  }
+  .page { max-width: 1720px; margin: 0 auto; }
+  .hd {
+    display: flex; align-items: baseline; justify-content: space-between;
+    padding-bottom: 20px; margin-bottom: 48px;
+    border-bottom: 1px solid #D9CFBE;
+  }
+  h1 {
+    font-family: 'M PLUS Rounded 1c', sans-serif;
+    font-size: 36px; font-weight: 900; color: #1A2740; margin: 0;
+  }
+  .meta { font-size: 13px; color: #6B7280; }
+  .grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 36px;
+    align-items: start;
+  }
+  @media (max-width: 1280px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+  .card { display: flex; flex-direction: column; align-items: center; }
+  .num {
+    display: inline-block; width: 34px; height: 34px; border-radius: 10px;
+    background: #1A2740; color: #FFE9B8; font-size: 16px; font-weight: 900;
+    text-align: center; line-height: 34px; margin-right: 10px; vertical-align: middle;
+    font-family: 'M PLUS Rounded 1c';
+  }
+  .label {
+    font-family: 'M PLUS Rounded 1c', sans-serif;
+    font-size: 22px; font-weight: 900; color: #1A2740;
+    display: flex; align-items: center;
+  }
+  .tag {
+    font-size: 11px; font-weight: 700; letter-spacing: 1.5px;
+    color: #B24A3A; text-transform: uppercase; margin: 4px 0 18px 44px;
+  }
+  .phone-wrap {
+    /* 端末を大きめに */
+    transform-origin: top center;
+  }
+  .foot {
+    margin-top: 18px; font-size: 12px; color: #6B7280; text-align: center;
+    max-width: 340px; line-height: 1.6;
+  }
+  .legend {
+    margin-top: 48px; padding: 18px 22px; background: #fff; border-radius: 14px;
+    box-shadow: 0 2px 0 #E5DCC8;
+    font-size: 13px; color: #374151; line-height: 1.7;
+    display: flex; gap: 26px; flex-wrap: wrap; align-items: center;
+  }
+  .legend b { color: #1A2740; font-family: 'M PLUS Rounded 1c'; }
+  .swatch {
+    display: inline-block; width: 14px; height: 14px; border-radius: 4px;
+    vertical-align: middle; margin-right: 6px;
+    box-shadow: 0 1px 0 rgba(0,0,0,0.1);
+  }
+  .ph {
+    display: inline-block; padding: 2px 8px; border-radius: 4px;
+    background: repeating-linear-gradient(45deg, rgba(45,74,123,0.12) 0 6px, rgba(45,74,123,0.04) 6px 12px);
+    border: 1.5px dashed rgba(45,74,123,0.45);
+    color: rgba(45,74,123,0.8); font-family: monospace; font-size: 11px;
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel" src="ios-frame.jsx"></script>
+<script type="text/babel" src="screens/train-art.jsx"></script>
+<script type="text/babel" src="screens/home.jsx"></script>
+<script type="text/babel" src="screens/train-select.jsx"></script>
+<script type="text/babel" src="screens/drive-easy.jsx"></script>
+<script type="text/babel" src="screens/real-drive.jsx"></script>
+
+<script type="text/babel">
+const { IOSDevice } = window;
+
+function Phone({ children }) {
+  return (
+    <IOSDevice width={380} height={820} dark={false}>
+      {children}
+    </IOSDevice>
+  );
+}
+
+function App() {
+  const [homeTheme, setHomeTheme] = React.useState('noon');
+  const themes = ['morning','noon','evening','night'];
+  const themeLabels = { morning:'朝', noon:'昼', evening:'夕', night:'夜' };
+
+  const screens = [
+    { num: 1, label: 'Home',          tag: 'あそびの入り口',    render: () => <window.HomeScreen theme={homeTheme}/>, foot: '絵本的な1枚構図。下部に赤い大「はじめる」ボタン。空の色は時間帯で切替（Optional）。' },
+    { num: 2, label: 'Train Select',  tag: 'どれに のる？',     render: () => <window.TrainSelectScreen/>, foot: '各カードを「お顔」として再デザイン（窓=目 / ヘッドライト=鼻 / にっこり口）。モード選択は色+絵文字で明確化。' },
+    { num: 3, label: 'Drive（かんたん）', tag: 'やさしく あそぶ', render: () => <window.DriveEasyScreen/>, foot: '駅チャンスは赤フチ点滅。★獲得でぽよんアニメ。★MAXで紙吹雪＋「とうきょうに ついたよ！」カード。' },
+    { num: 4, label: 'Real Drive',    tag: 'ほんかくモード',    render: () => <window.RealDriveScreen/>, foot: '電光掲示板＋ドット数字メーター。一点透視レールはアクセル量に応じて速度変化。画面全体に軽い揺れ。' },
+  ];
+
+  return (
+    <div className="page">
+      <div className="hd">
+        <h1>画面モック（電車は差し替え前提 / 演出入り）</h1>
+        <div className="meta">toddler_train_app · 4 screens · interactive</div>
+      </div>
+
+      <div className="grid">
+        {screens.map(s => (
+          <div className="card" key={s.num}>
+            <div className="label"><span className="num">{s.num}</span>{s.label}</div>
+            <div className="tag">{s.tag}</div>
+            {s.num === 1 && (
+              <div style={{
+                display:'flex', gap:6, marginBottom:12,
+              }}>
+                {themes.map(t => (
+                  <div key={t} onClick={()=>setHomeTheme(t)} style={{
+                    padding:'6px 12px', borderRadius:16, cursor:'pointer',
+                    background: homeTheme===t ? '#1A2740' : '#fff',
+                    color: homeTheme===t ? '#FFE9B8' : '#1A2740',
+                    fontSize:12, fontWeight:800, fontFamily:'"M PLUS Rounded 1c"',
+                    boxShadow:'0 2px 0 rgba(0,0,0,0.08)',
+                  }}>{themeLabels[t]}</div>
+                ))}
+              </div>
+            )}
+            <div className="phone-wrap"><Phone>{s.render()}</Phone></div>
+            <div className="foot">{s.foot}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="legend">
+        <div><b>色のルール:</b>
+          <span style={{marginLeft:8}}><span className="swatch" style={{background:'#55B84B'}}/>すすむ/アクセル</span>
+          <span style={{marginLeft:12}}><span className="swatch" style={{background:'#E84545'}}/>とまる/非常</span>
+          <span style={{marginLeft:12}}><span className="swatch" style={{background:'#FFB347'}}/>ならす/かんたん</span>
+          <span style={{marginLeft:12}}><span className="swatch" style={{background:'#6EC4FF'}}/>ブレーキ</span>
+          <span style={{marginLeft:12}}><span className="swatch" style={{background:'#0E1824'}}/>リアル背景</span>
+          <span style={{marginLeft:12}}><span className="swatch" style={{background:'#FFB84A'}}/>電光色</span>
+        </div>
+        <div><b>表記:</b> ひらがな統一（すすむ / とまる / ならす / ひじょうていし）</div>
+        <div><b>差し替え箇所:</b> <span className="ph">[ 電車イラスト ]</span> と書かれた枠は、お手元の電車デザインを配置する想定です。</div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>

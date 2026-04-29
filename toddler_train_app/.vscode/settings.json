@@ -1,0 +1,25 @@
+{
+  "files.watcherExclude": {
+    "**/.dart_tool/**": true,
+    "**/.flutter-plugins-dependencies": true,
+    "**/.symlinks/**": true,
+    "**/android/.gradle/**": true,
+    "**/build/**": true,
+    "**/ios/Pods/**": true,
+    "**/macos/Pods/**": true
+  },
+  "search.exclude": {
+    "**/.dart_tool": true,
+    "**/.symlinks": true,
+    "**/android/.gradle": true,
+    "**/build": true,
+    "**/ios/Pods": true,
+    "**/macos/Pods": true
+  },
+  "files.exclude": {
+    "**/.dart_tool": true,
+    "**/.symlinks": true,
+    "**/build": true
+  },
+  "git.openRepositoryInParentFolders": "never"
+}

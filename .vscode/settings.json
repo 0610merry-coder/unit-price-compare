@@ -1,0 +1,37 @@
+{
+  "files.watcherExclude": {
+    "**/.dart_tool/**": true,
+    "**/.git/objects/**": true,
+    "**/.git/subtree-cache/**": true,
+    "**/.next/**": true,
+    "**/.venv/**": true,
+    "**/build/**": true,
+    "**/coverage/**": true,
+    "**/dist/**": true,
+    "**/node_modules/**": true,
+    "**/Pods/**": true,
+    "**/tools/flutter/**": true,
+    "**/venv/**": true
+  },
+  "search.exclude": {
+    "**/.dart_tool": true,
+    "**/.next": true,
+    "**/.venv": true,
+    "**/build": true,
+    "**/coverage": true,
+    "**/dist": true,
+    "**/node_modules": true,
+    "**/Pods": true,
+    "**/tools/flutter": true,
+    "**/venv": true
+  },
+  "files.exclude": {
+    "**/.dart_tool": true,
+    "**/.next": true,
+    "**/build": true,
+    "**/node_modules": true,
+    "**/tools/flutter": true
+  },
+  "git.autoRepositoryDetection": "openEditors",
+  "git.repositoryScanMaxDepth": 2
+}

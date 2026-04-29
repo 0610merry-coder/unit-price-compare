@@ -1,0 +1,938 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<title>電車運転シミュレーター — UI/UX仕様書</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=8">
+<script src="deck-stage.js"></script>
+</head>
+<body>
+<deck-stage width="1920" height="1080">
+
+<!-- ============================================================
+     1) 表紙
+============================================================ -->
+<section data-label="01 表紙">
+  <div class="cover">
+    <div class="left">
+      <div class="eyebrow">
+        <span class="dot"></span>
+        <span>UI / UX SPECIFICATION — v1.0</span>
+      </div>
+      <h1>
+        電車運転<br>
+        シミュレーター<br>
+        <span class="accent">仕様書</span>
+      </h1>
+      <div class="meta">
+        <div><div class="k">Project</div><div class="v">Train Driving Sim (仮)</div></div>
+        <div><div class="k">Stack</div><div class="v">Flutter × Unity</div></div>
+        <div><div class="k">Audience</div><div class="v">実装担当 / Codex</div></div>
+        <div><div class="k">Doc Type</div><div class="v">Design Spec</div></div>
+      </div>
+    </div>
+    <div class="hud-glyph">
+      <div class="corner"><span>HUD / PREVIEW</span><span>ATC 75</span></div>
+      <div class="speed">085<span class="unit">km/h</span></div>
+      <div class="corner"><span>NEXT  TOKYO</span><span>1:24</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     2) アプリコンセプト
+============================================================ -->
+<section data-label="02 アプリコンセプト">
+  <div class="frame">
+    <div class="eyebrow"><span class="dot"></span><span>01 / CONCEPT</span><span class="num">02</span></div>
+    <div class="title">アプリコンセプト</div>
+    <div class="subtitle">「実車に近い操作感」を、片手のスマホで毎日触れる距離まで近づける。</div>
+    <div class="two-col" style="margin-top: 60px;">
+      <div>
+        <table class="spec">
+          <tr><th>ターゲット</th><td>鉄道シミュ経験者・実写鉄道ファン<br>20〜40代の中重度ゲーマー</td></tr>
+          <tr><th>提供価値</th><td>路線と車両の手触りの違いを再現<br>マスコン／ブレーキの操作感を重視</td></tr>
+          <tr><th>セッション</th><td>1走行 5〜15分<br>「通勤帰りに1区間」を想定</td></tr>
+          <tr><th>差別化</th><td>運転画面はUnityで実写質感<br>その他はFlutterで軽快に</td></tr>
+        </table>
+      </div>
+      <div style="display:flex; flex-direction:column; gap: 32px;">
+        <div class="pillar" style="margin:0;">
+          <div class="num">TONE</div>
+          <div class="h">計器盤のリアリズム</div>
+          <div class="p">ダーク基調、細い罫、等幅数字。装飾は最小、情報は機能的に。</div>
+        </div>
+        <div class="pillar" style="margin:0;">
+          <div class="num">FEEL</div>
+          <div class="h">触って意味のあるUI</div>
+          <div class="p">マスコンは段階のクリック感、ブレーキは抵抗感。視覚と触覚が一致する。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     3) 体験の3本柱
+============================================================ -->
+<section data-label="03 体験の3本柱">
+  <div class="frame">
+    <div class="eyebrow"><span class="dot"></span><span>01 / CONCEPT</span><span class="num">03</span></div>
+    <div class="title">体験の3本柱</div>
+    <div class="pillars">
+      <div class="pillar">
+        <div class="num">01 — DRIVE</div>
+        <div class="h">運転の手触り</div>
+        <div class="p">マスコン段数・ブレーキ段数・空走感まで車両ごとに作り分け。指先でモデル差を感じられる。</div>
+      </div>
+      <div class="pillar">
+        <div class="num">02 — ROUTE</div>
+        <div class="h">路線の景色</div>
+        <div class="p">駅構内 → 出発 → 高速走行までを連続したシーンとして演出。停車位置の精度が評価対象。</div>
+      </div>
+      <div class="pillar">
+        <div class="num">03 — RESULT</div>
+        <div class="h">走行のフィードバック</div>
+        <div class="p">停止位置・遅延・ブレーキ操作をスコア化。プレイ後は数字で振り返り、次の1区間へ。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     4) 技術構成
+============================================================ -->
+<section data-label="04 技術構成">
+  <div class="frame">
+    <div class="eyebrow"><span class="dot"></span><span>02 / ARCHITECTURE</span><span class="num">04</span></div>
+    <div class="title">技術構成（Flutter × Unity）</div>
+    <div class="two-col" style="margin-top: 40px;">
+      <div class="pillar">
+        <div class="num">FLUTTER — APP SHELL</div>
+        <div class="h">外枠・メニュー・データ表示</div>
+        <div class="p">ホーム／選択／設定／リザルトなど、状態遷移とリスト系UIを担当。アプリ起動・課金・設定保存も。</div>
+        <div class="small mono" style="color:var(--ink-3); margin-top:auto;">
+          flutter_unity_widget でUnityをホスト<br>
+          MethodChannel でパラメータ受け渡し
+        </div>
+      </div>
+      <div class="pillar" style="border-color: rgba(245,165,36,0.4);">
+        <div class="num" style="color:var(--cyan);">UNITY — SIM CORE</div>
+        <div class="h">運転シーン本体</div>
+        <div class="p">3D車両・路線・物理（速度・加速・制動）・HUD描画。リアル寄りのライティングと音を担当。</div>
+        <div class="small mono" style="color:var(--ink-3); margin-top:auto;">
+          URP / 縦横どちらもLandscape固定<br>
+          結果は JSON で Flutter 側に返却
+        </div>
+      </div>
+    </div>
+    <div class="legend">
+      <div class="flutter"><span class="swatch"></span>Flutter 担当画面</div>
+      <div class="unity"><span class="swatch"></span>Unity 担当画面</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     5) 担当範囲の切り分け
+============================================================ -->
+<section data-label="05 担当範囲">
+  <div class="frame">
+    <div class="eyebrow"><span class="dot"></span><span>02 / ARCHITECTURE</span><span class="num">05</span></div>
+    <div class="title">担当範囲の切り分け</div>
+    <table class="spec" style="margin-top: 40px;">
+      <tr><th>Flutter 担当</th><td>起動・スプラッシュ・ホーム・車両選択・路線選択・設定・リザルト・記録一覧。<br>状態管理と永続化（SharedPreferences / sqflite）も含む。</td></tr>
+      <tr><th>Unity 担当</th><td>運転画面（駅構内シーン／走行シーン／停車処理）・HUD・サウンド・物理計算。<br>計測値（停止位置・経過時間・操作ログ）の集計と返却。</td></tr>
+      <tr><th>橋渡し</th><td>Flutter→Unity：<span class="mono">startRun(carId, routeId, weather)</span><br>Unity→Flutter：<span class="mono">onRunFinished(resultJson)</span></td></tr>
+      <tr><th>共有資産</th><td>カラートークン・タイポ・アイコンセットはFlutter側に正、Unityへ複製。<br>SE音・効果音はUnity管理、UI音はFlutter管理。</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ============================================================
+     6) 画面一覧
+============================================================ -->
+<section data-label="06 画面一覧">
+  <div class="frame">
+    <div class="eyebrow"><span class="dot"></span><span>03 / SCREENS</span><span class="num">06</span></div>
+    <div class="title">画面一覧</div>
+    <table class="list" style="margin-top: 40px;">
+      <thead><tr>
+        <th style="width:90px;">ID</th><th>画面名</th><th>目的</th><th style="width:200px;">担当</th>
+      </tr></thead>
+      <tbody>
+        <tr><td><span class="id">S01</span></td><td>スプラッシュ</td><td>起動・データロード</td><td><span class="tag flutter">Flutter</span></td></tr>
+        <tr><td><span class="id">S02</span></td><td>ホーム</td><td>遊ぶ／記録／設定の入口</td><td><span class="tag flutter">Flutter</span></td></tr>
+        <tr><td><span class="id">S03</span></td><td>車両選択</td><td>運転する車両を選ぶ</td><td><span class="tag flutter">Flutter</span></td></tr>
+        <tr><td><span class="id">S04</span></td><td>路線選択</td><td>路線・区間・天候を選ぶ</td><td><span class="tag flutter">Flutter</span></td></tr>
+        <tr><td><span class="id">S05</span></td><td>運転（駅構内）</td><td>発車前の停車・案内</td><td><span class="tag unity">Unity</span></td></tr>
+        <tr><td><span class="id">S06</span></td><td>運転（走行）</td><td>区間走行・停車制御</td><td><span class="tag unity">Unity</span></td></tr>
+        <tr><td><span class="id">S07</span></td><td>一時停止</td><td>中断・再開・離脱</td><td><span class="tag both">Flutter overlay</span></td></tr>
+        <tr><td><span class="id">S08</span></td><td>リザルト</td><td>スコア表示・次の行動</td><td><span class="tag flutter">Flutter</span></td></tr>
+        <tr><td><span class="id">S09</span></td><td>記録一覧 / 設定</td><td>過去走行・操作設定</td><td><span class="tag flutter">Flutter</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============================================================
+     7) 画面遷移図
+============================================================ -->
+<section data-label="07 画面遷移">
+  <div class="frame">
+    <div class="eyebrow"><span class="dot"></span><span>03 / SCREENS</span><span class="num">07</span></div>
+    <div class="title">画面遷移図</div>
+    <div class="flow">
+      <svg viewBox="0 0 1700 600" width="100%" height="520" style="font-family: var(--f-mono);">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+            <path d="M0,0 L10,5 L0,10 z" fill="#A9B2BF"/>
+          </marker>
+        </defs>
+        <!-- Nodes -->
+        <g font-size="22" fill="#E7ECF3">
+          <!-- S01 -->
+          <rect x="20" y="240" width="180" height="120" rx="4" fill="#151A22" stroke="#6BC1FF"/>
+          <text x="110" y="290" text-anchor="middle" fill="#6BC1FF">S01</text>
+          <text x="110" y="320" text-anchor="middle">スプラッシュ</text>
+
+          <rect x="260" y="240" width="200" height="120" rx="4" fill="#151A22" stroke="#6BC1FF"/>
+          <text x="360" y="290" text-anchor="middle" fill="#6BC1FF">S02</text>
+          <text x="360" y="320" text-anchor="middle">ホーム</text>
+
+          <rect x="520" y="60" width="200" height="120" rx="4" fill="#151A22" stroke="#6BC1FF"/>
+          <text x="620" y="110" text-anchor="middle" fill="#6BC1FF">S03</text>
+          <text x="620" y="140" text-anchor="middle">車両選択</text>
+
+          <rect x="520" y="240" width="200" height="120" rx="4" fill="#151A22" stroke="#6BC1FF"/>
+          <text x="620" y="290" text-anchor="middle" fill="#6BC1FF">S04</text>
+          <text x="620" y="320" text-anchor="middle">路線選択</text>
+
+          <rect x="520" y="420" width="200" height="120" rx="4" fill="#151A22" stroke="#6BC1FF"/>
+          <text x="620" y="470" text-anchor="middle" fill="#6BC1FF">S09</text>
+          <text x="620" y="500" text-anchor="middle">記録 / 設定</text>
+
+          <rect x="780" y="150" width="200" height="120" rx="4" fill="#1C232E" stroke="#F5A524"/>
+          <text x="880" y="200" text-anchor="middle" fill="#F5A524">S05</text>
+          <text x="880" y="230" text-anchor="middle">駅構内</text>
+
+          <rect x="1040" y="150" width="200" height="120" rx="4" fill="#1C232E" stroke="#F5A524"/>
+          <text x="1140" y="200" text-anchor="middle" fill="#F5A524">S06</text>
+          <text x="1140" y="230" text-anchor="middle">走行</text>
+
+          <rect x="1040" y="330" width="200" height="120" rx="4" fill="#151A22" stroke="#A9B2BF" stroke-dasharray="4 4"/>
+          <text x="1140" y="380" text-anchor="middle" fill="#A9B2BF">S07</text>
+          <text x="1140" y="410" text-anchor="middle">一時停止</text>
+
+          <rect x="1300" y="150" width="200" height="120" rx="4" fill="#151A22" stroke="#6BC1FF"/>
+          <text x="1400" y="200" text-anchor="middle" fill="#6BC1FF">S08</text>
+          <text x="1400" y="230" text-anchor="middle">リザルト</text>
+        </g>
+        <!-- Arrows -->
+        <g stroke="#A9B2BF" fill="none" stroke-width="1.5" marker-end="url(#arr)">
+          <line x1="200" y1="300" x2="258" y2="300"/>
+          <line x1="460" y1="290" x2="520" y2="180"/>
+          <line x1="460" y1="300" x2="520" y2="300"/>
+          <line x1="460" y1="310" x2="520" y2="460"/>
+          <line x1="720" y1="200" x2="780" y2="210"/>
+          <line x1="720" y1="290" x2="780" y2="240"/>
+          <line x1="980" y1="210" x2="1040" y2="210"/>
+          <line x1="1240" y1="210" x2="1300" y2="210"/>
+          <line x1="1140" y1="270" x2="1140" y2="328"/>
+          <line x1="1040" y1="390" x2="700" y2="320" stroke-dasharray="4 4"/>
+          <line x1="1400" y1="270" x2="460" y2="310" stroke-dasharray="4 4"/>
+        </g>
+      </svg>
+    </div>
+    <div class="legend">
+      <div class="flutter"><span class="swatch"></span>Flutter 画面</div>
+      <div class="unity"><span class="swatch"></span>Unity 画面</div>
+      <div style="color:var(--ink-3);">— — — 戻る / オーバーレイ</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     8) 命名・記法ルール
+============================================================ -->
+<section data-label="08 記法ルール">
+  <div class="frame">
+    <div class="eyebrow"><span class="dot"></span><span>03 / SCREENS</span><span class="num">08</span></div>
+    <div class="title">仕様書の記法ルール</div>
+    <div class="subtitle">各画面スライドはこの形式で固定。Codex への実装依頼粒度を揃えるため。</div>
+    <table class="spec" style="margin-top: 50px;">
+      <tr><th>目的</th><td>その画面が解決するユーザー課題を1〜2文で。</td></tr>
+      <tr><th>配置</th><td>領域（Header / Body / Footer 等）と主要要素の位置関係。</td></tr>
+      <tr><th>表示テキスト</th><td>ラベル・本文・ボタン名・空状態文言など、画面に出る全文字列。</td></tr>
+      <tr><th>色</th><td>背景／文字／アクセント／状態色を <span class="mono">--token</span> で指定。</td></tr>
+      <tr><th>操作</th><td>タップ／スワイプ／長押し／戻る、の入力と結果遷移。</td></tr>
+      <tr><th>実装担当</th><td>Flutter / Unity / 両方 のいずれか。橋渡し先APIも併記。</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ============================================================
+     9) ホーム画面 — 仕様
+============================================================ -->
+<section data-label="09 ホーム画面 仕様">
+  <div class="frame">
+    <div class="eyebrow"><span class="dot"></span><span>04 / HOME — S02</span><span class="num">09</span></div>
+    <div class="title">ホーム画面 — 仕様</div>
+    <table class="spec" style="margin-top: 40px;">
+      <tr><th>目的</th><td>「すぐ走る」を最短で。前回の続き／新規走行／記録／設定の4経路を提示。</td></tr>
+      <tr><th>配置</th><td>縦：① ステータスバー ② ヒーロー（前回走行カード） ③ 主要CTA「走る」 ④ サブメニュー（記録 / 設定） ⑤ お知らせバナー</td></tr>
+      <tr><th>表示テキスト</th><td>タイトル「Train Sim」／ヒーロー「前回：山手線 内回り 新宿→渋谷」「Score 92」／主CTA「走る」／サブ「記録」「設定」／空状態「まだ走行記録がありません」</td></tr>
+      <tr><th>色</th><td>背景 <span class="mono">--bg</span> / カード <span class="mono">--bg-2</span> / 主CTA <span class="mono">--amber</span> 上に <span class="mono">#0E1116</span> 文字 / 区切り <span class="mono">--line</span></td></tr>
+      <tr><th>操作</th><td>「走る」→ S03 車両選択へ。ヒーローカードタップ → 前回設定で S05 直行。サブ → S09。</td></tr>
+      <tr><th>実装担当</th><td><span class="tag flutter">Flutter</span> 単独。永続化キー <span class="mono">last_run.json</span>。</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ============================================================
+     10) ホーム画面 — レイアウト
+============================================================ -->
+<section data-label="10 ホーム画面 レイアウト">
+  <div class="frame">
+    <div class="eyebrow"><span class="dot"></span><span>04 / HOME — S02</span><span class="num">10</span></div>
+    <div class="title">ホーム画面 — レイアウト</div>
+    <div class="two-col lead" style="margin-top: 40px;">
+      <div style="display:flex; align-items:center; justify-content:center;">
+        <div class="phone">
+          <div class="screen" style="padding: 20px; gap: 16px; display: flex; flex-direction: column;">
+            <div style="display:flex; justify-content:space-between; font-family:var(--f-mono); color:var(--ink-3); font-size: 14px;">
+              <span>9:41</span><span>● ● ●</span>
+            </div>
+            <div style="font-size: 28px; font-weight: 700;">Train Sim</div>
+            <div style="background: var(--bg-3); border:1px solid var(--line); border-radius:8px; padding:18px; display:flex; flex-direction:column; gap:8px;">
+              <div style="font-family:var(--f-mono); color:var(--ink-3); font-size: 12px; letter-spacing:0.1em;">LAST RUN</div>
+              <div style="font-size: 16px;">山手線 内回り</div>
+              <div style="font-size: 14px; color: var(--ink-2);">新宿 → 渋谷</div>
+              <div style="display:flex; justify-content:space-between; align-items:end;">
+                <div style="font-family:var(--f-mono); font-size: 36px; color: var(--cyan);">92</div>
+                <div style="font-size:12px; color: var(--ink-3);">SCORE</div>
+              </div>
+            </div>
+            <button style="background: var(--amber); color:#0E1116; border:0; border-radius: 6px; padding: 18px; font-weight: 700; font-size: 18px;">走る</button>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+              <div style="background: var(--bg-3); border:1px solid var(--line); border-radius:6px; padding:14px; font-size:14px;">記録</div>
+              <div style="background: var(--bg-3); border:1px solid var(--line); border-radius:6px; padding:14px; font-size:14px;">設定</div>
+            </div>
+            <div style="margin-top:auto; border:1px dashed var(--line-2); border-radius:6px; padding:12px; font-size:12px; color:var(--ink-3); font-family:var(--f-mono);">NOTICE — v1.0 公開</div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <table class="spec">
+          <tr><th>領域A</th><td>ステータス：時刻・通信状態のみ。プロダクトロゴは控えめ。</td></tr>
+          <tr><th>領域B</th><td>ヒーロー（前回走行）：路線名・区間・スコア。タップで再走行。</td></tr>
+          <tr><th>領域C</th><td>主CTA「走る」：amber塗り、画面幅100%、44px以上。</td></tr>
+          <tr><th>領域D</th><td>サブメニュー：2列カード。アイコン任意、文字主体。</td></tr>
+          <tr><th>領域E</th><td>お知らせバナー：1行・破線枠で控えめに。なければ非表示。</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     11) 車両選択画面 — 仕様
+============================================================ -->
+<section data-label="11 車両選択 仕様">
+  <div class="frame">
+    <div class="eyebrow"><span class="dot"></span><span>05 / VEHICLE — S03</span><span class="num">11</span></div>
+    <div class="title">車両選択画面 — 仕様</div>
+    <table class="spec" style="margin-top: 40px;">
+      <tr><th>目的</th><td>運転する車両形式を選ぶ。性能差（最高速度・加速・制動段数）を比較しやすく。</td></tr>
+      <tr><th>配置</th><td>上：車両プレビュー（画像）／中：諸元テーブル／下：水平カードリスト（車両一覧）／最下：「この車両で進む」CTA</td></tr>
+      <tr><th>表示テキスト</th><td>形式名「E235系」「209系」「205系」／諸元「最高速度 120km/h」「加速度 2.6km/h/s」「ブレーキ 8段」／CTA「この車両で進む」／戻る「キャンセル」</td></tr>
+      <tr><th>色</th><td>選択中カード枠 <span class="mono">--amber</span>／非選択 <span class="mono">--line</span>／諸元数値 <span class="mono">--cyan</span>。</td></tr>
+      <tr><th>操作</th><td>カードタップで選択切替（プレビュー＋諸元が更新）。CTA → S04へ <span class="mono">carId</span> を持って遷移。</td></tr>
+      <tr><th>実装担当</th><td><span class="tag flutter">Flutter</span>。車両画像は <span class="mono">assets/vehicles/*.webp</span>。データは <span class="mono">vehicles.json</span>。</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ============================================================
+     12) 車両選択画面 — レイアウト
+============================================================ -->
+<section data-label="12 車両選択 レイアウト">
+  <div class="frame">
+    <div class="eyebrow"><span class="dot"></span><span>05 / VEHICLE — S03</span><span class="num">12</span></div>
+    <div class="title">車両選択画面 — レイアウト</div>
+    <div class="two-col lead" style="margin-top: 40px;">
+      <div style="display:flex; align-items:center; justify-content:center;">
+        <div class="phone">
+          <div class="screen" style="padding: 16px; gap: 12px; display: flex; flex-direction: column;">
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px; color:var(--ink-2);">
+              <span>← キャンセル</span><span style="font-weight:700; color:var(--ink); font-size:15px;">車両を選ぶ</span><span style="opacity:0;">.</span>
+            </div>
+            <div class="wire" style="height: 180px;">
+              <span class="label">VEHICLE PREVIEW</span>
+              <div class="stripe" style="width:100%; height:100%;">E235系 / front view</div>
+            </div>
+            <div style="background:var(--bg-3); border:1px solid var(--line); border-radius:6px; padding:12px; display:grid; grid-template-columns:repeat(3,1fr); gap:6px; font-size:11px;">
+              <div><div style="color:var(--ink-3); font-family:var(--f-mono); font-size:9px; letter-spacing:0.1em;">VMAX</div><div style="color:var(--cyan); font-family:var(--f-mono); font-size:14px;">120</div></div>
+              <div><div style="color:var(--ink-3); font-family:var(--f-mono); font-size:9px; letter-spacing:0.1em;">ACCEL</div><div style="color:var(--cyan); font-family:var(--f-mono); font-size:14px;">2.6</div></div>
+              <div><div style="color:var(--ink-3); font-family:var(--f-mono); font-size:9px; letter-spacing:0.1em;">BRAKE</div><div style="color:var(--cyan); font-family:var(--f-mono); font-size:14px;">8段</div></div>
+            </div>
+            <div style="display:flex; gap:8px; overflow:hidden;">
+              <div style="flex:0 0 110px; height:90px; border:1.5px solid var(--amber); border-radius:6px; padding:8px; font-size:11px;">E235系<div style="color:var(--ink-3); font-size:9px; margin-top:6px;">通勤型</div></div>
+              <div style="flex:0 0 110px; height:90px; border:1px solid var(--line); border-radius:6px; padding:8px; font-size:11px;">209系<div style="color:var(--ink-3); font-size:9px; margin-top:6px;">通勤型</div></div>
+              <div style="flex:0 0 110px; height:90px; border:1px solid var(--line); border-radius:6px; padding:8px; font-size:11px;">205系<div style="color:var(--ink-3); font-size:9px; margin-top:6px;">通勤型</div></div>
+            </div>
+            <button style="margin-top:auto; background: var(--amber); color:#0E1116; border:0; border-radius: 6px; padding: 16px; font-weight: 700; font-size: 16px;">この車両で進む</button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <table class="spec">
+          <tr><th>プレビュー</th><td>正面または側面画像。背景は <span class="mono">--bg-2</span> 一色。</td></tr>
+          <tr><th>諸元</th><td>3列：最高速度／加速度／ブレーキ段数。等幅で揃える。</td></tr>
+          <tr><th>カード</th><td>横スクロール。選択中のみ amber 枠 1.5px、他は --line 1px。</td></tr>
+          <tr><th>CTA</th><td>下端固定。選択がない時は disable（半透明 0.4）。</td></tr>
+          <tr><th>戻る</th><td>左上「← キャンセル」、右上は将来のお気に入り用に予約。</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     13) 路線選択画面 — 仕様
+============================================================ -->
+<section data-label="13 路線選択 仕様">
+  <div class="frame">
+    <div class="eyebrow"><span class="dot"></span><span>06 / ROUTE — S04</span><span class="num">13</span></div>
+    <div class="title">路線選択画面 — 仕様</div>
+    <table class="spec" style="margin-top: 40px;">
+      <tr><th>目的</th><td>走る路線・区間（始発駅／終着駅）と天候・時間帯を確定し、Unity起動条件を作る。</td></tr>
+      <tr><th>配置</th><td>上：路線リスト（縦スクロール）／中：区間ピッカー（始発↔終着）／下：天候・時間帯セレクト／最下：「発車する」CTA</td></tr>
+      <tr><th>表示テキスト</th><td>路線「山手線」「中央線快速」／区間「新宿 → 渋谷」／天候「晴 / 曇 / 雨 / 雪」／時間帯「朝 / 昼 / 夕 / 夜」／CTA「発車する」</td></tr>
+      <tr><th>色</th><td>路線ラインカラーは各路線の公式色を <span class="mono">--accent-route</span> として使用。選択チップは塗り、非選択は枠のみ。</td></tr>
+      <tr><th>操作</th><td>路線タップ→区間ピッカー更新。区間／天候／時間帯はチップトグル。CTA → S05 へ <span class="mono">{carId, routeId, fromId, toId, weather, timeOfDay}</span> を渡す。</td></tr>
+      <tr><th>実装担当</th><td><span class="tag flutter">Flutter</span>。 起動時に <span class="mono">UnityWidgetController.postMessage('startRun', payload)</span>。</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ============================================================
+     14) 路線選択画面 — レイアウト
+============================================================ -->
+<section data-label="14 路線選択 レイアウト">
+  <div class="frame">
+    <div class="eyebrow"><span class="dot"></span><span>06 / ROUTE — S04</span><span class="num">14</span></div>
+    <div class="title">路線選択画面 — レイアウト</div>
+    <div class="two-col lead" style="margin-top: 40px;">
+      <div style="display:flex; align-items:center; justify-content:center;">
+        <div class="phone">
+          <div class="screen" style="padding: 16px; gap: 12px; display: flex; flex-direction: column;">
+            <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px; color:var(--ink-2);">
+              <span>← 戻る</span><span style="font-weight:700; color:var(--ink); font-size:15px;">路線・区間</span><span style="opacity:0;">.</span>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:6px;">
+              <div style="display:flex; align-items:center; gap:10px; padding:10px; background:var(--bg-3); border-radius:6px; border-left:4px solid #9ACD32; font-size:12px;">山手線</div>
+              <div style="display:flex; align-items:center; gap:10px; padding:10px; background:var(--bg-3); border-radius:6px; border-left:4px solid #FFA500; font-size:12px; opacity:0.6;">中央線快速</div>
+              <div style="display:flex; align-items:center; gap:10px; padding:10px; background:var(--bg-3); border-radius:6px; border-left:4px solid #00ACE5; font-size:12px; opacity:0.6;">京浜東北線</div>
+            </div>
+            <div style="background:var(--bg-3); border:1px solid var(--line); border-radius:6px; padding:12px;">
+              <div style="font-family:var(--f-mono); font-size:9px; color:var(--ink-3); letter-spacing:0.1em;">SECTION</div>
+              <div style="display:flex; align-items:center; justify-content:space-between; margin-top:6px; font-size:14px;">
+                <span>新宿</span><span style="color:var(--ink-3);">───▶</span><span>渋谷</span>
+              </div>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <span style="font-size:11px; padding:6px 10px; border-radius:999px; background:var(--amber); color:#0E1116;">晴</span>
+              <span style="font-size:11px; padding:6px 10px; border-radius:999px; border:1px solid var(--line);">曇</span>
+              <span style="font-size:11px; padding:6px 10px; border-radius:999px; border:1px solid var(--line);">雨</span>
+              <span style="font-size:11px; padding:6px 10px; border-radius:999px; border:1px solid var(--line);">雪</span>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <span style="font-size:11px; padding:6px 10px; border-radius:999px; border:1px solid var(--line);">朝</span>
+              <span style="font-size:11px; padding:6px 10px; border-radius:999px; background:var(--amber); color:#0E1116;">昼</span>
+              <span style="font-size:11px; padding:6px 10px; border-radius:999px; border:1px solid var(--line);">夕</span>
+              <span style="font-size:11px; padding:6px 10px; border-radius:999px; border:1px solid var(--line);">夜</span>
+            </div>
+            <button style="margin-top:auto; background: var(--amber); color:#0E1116; border:0; border-radius: 6px; padding: 16px; font-weight: 700; font-size: 16px;">発車する</button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <table class="spec">
+          <tr><th>路線リスト</th><td>左4pxの色帯で路線ラインカラーを示す。タップで選択。</td></tr>
+          <tr><th>区間ピッカー</th><td>始発駅／終着駅を矢印で結ぶ表示。タップで駅一覧モーダル。</td></tr>
+          <tr><th>天候チップ</th><td>4択ラジオ。選択時 amber塗り、非選択は枠のみ。</td></tr>
+          <tr><th>時間帯チップ</th><td>4択ラジオ。Unity側のライティングプリセットに対応。</td></tr>
+          <tr><th>CTA</th><td>「発車する」。押下で Unity 起動と画面遷移。</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     15) Unity運転画面 — HUD仕様
+============================================================ -->
+<section data-label="15 HUD仕様">
+  <div class="frame">
+    <div class="eyebrow"><span class="dot"></span><span>07 / DRIVE HUD — S05/S06</span><span class="num">15</span></div>
+    <div class="title">Unity運転画面 — HUD仕様</div>
+    <table class="spec" style="margin-top: 40px;">
+      <tr><th>目的</th><td>運転中に必要な情報のみを最小面積で提示。視線は前方に集中させる。</td></tr>
+      <tr><th>構成</th><td>① 速度計（中央上） ② ATC/制限速度（速度計右） ③ 次駅・距離（左上） ④ 時刻・遅延（右上） ⑤ マスコン（左下） ⑥ ブレーキ（右下） ⑦ 一時停止（中央下・小）</td></tr>
+      <tr><th>表示テキスト</th><td>速度「085 km/h」／ATC「75」／次駅「NEXT  渋谷  1.2 km」／時計「09:14」／遅延「+00:12」／ノッチ「P3」／ブレーキ「B5」</td></tr>
+      <tr><th>色</th><td>速度 <span class="mono">--cyan</span>／ATC <span class="mono">--amber</span>（超過時 <span class="mono">--red</span> 点滅）／OK <span class="mono">--green</span>。背景は半透明黒 50%。</td></tr>
+      <tr><th>操作</th><td>マスコンは縦スワイプで段切替。ブレーキも縦スワイプ。一時停止 → S07 オーバーレイ（Flutter）。</td></tr>
+      <tr><th>実装担当</th><td><span class="tag unity">Unity</span>。HUDのみ uGUI（Canvas Overlay）。一時停止だけはFlutter上にHUD非表示で重ねる。</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ============================================================
+     16) Unity運転画面 — HUD配置
+============================================================ -->
+<section data-label="16 HUD配置">
+  <div class="frame">
+    <div class="eyebrow"><span class="dot"></span><span>07 / DRIVE HUD — S05/S06</span><span class="num">16</span></div>
+    <div class="title">Unity運転画面 — HUD配置</div>
+    <div class="tablet" style="margin-top: 40px;">
+      <div class="screen" style="background: linear-gradient(180deg, #2a3548 0%, #131820 55%, #07090c 100%);">
+        <!-- sky-to-ground gradient already in screen bg -->
+        <!-- horizon -->
+        <div style="position:absolute; top:42%; left:0; right:0; height:1px; background:#3B4554;"></div>
+        <!-- distant building skyline (varied heights) -->
+        <div style="position:absolute; top:34%; left:3%;  width:34px; height:60px; background:#171c25;"></div>
+        <div style="position:absolute; top:28%; left:9%;  width:48px; height:90px; background:#1a2230;"></div>
+        <div style="position:absolute; top:32%; left:17%; width:30px; height:70px; background:#171c25;"></div>
+        <div style="position:absolute; top:22%; left:24%; width:60px; height:120px; background:#1f2632;"></div>
+        <div style="position:absolute; top:30%; left:34%; width:40px; height:80px; background:#171c25;"></div>
+        <div style="position:absolute; top:26%; left:42%; width:54px; height:100px; background:#1a2230;"></div>
+        <div style="position:absolute; top:34%; left:54%; width:36px; height:60px; background:#171c25;"></div>
+        <div style="position:absolute; top:20%; left:62%; width:50px; height:140px; background:#1f2632;"></div>
+        <div style="position:absolute; top:30%; left:72%; width:44px; height:80px; background:#1a2230;"></div>
+        <div style="position:absolute; top:26%; left:82%; width:38px; height:110px; background:#171c25;"></div>
+        <div style="position:absolute; top:32%; left:90%; width:32px; height:70px; background:#1a2230;"></div>
+
+        <!-- sound walls (left & right, perspective trapezoids) -->
+        <div style="position:absolute; bottom:22%; left:0; width:18%; height:60px; background:linear-gradient(90deg,#2A323F,#1a2230); clip-path: polygon(0 0, 100% 80%, 100% 100%, 0 100%);"></div>
+        <div style="position:absolute; bottom:22%; right:0; width:18%; height:60px; background:linear-gradient(270deg,#2A323F,#1a2230); clip-path: polygon(0 80%, 100% 0, 100% 100%, 0 100%);"></div>
+
+        <!-- catenary poles (multiple, perspective scaled) -->
+        <div style="position:absolute; bottom:28%; left:6%; width:3px; height:160px; background:#3B4554;"></div>
+        <div style="position:absolute; bottom:28%; left:6%; transform:translateX(-14px); width:32px; height:3px; background:#3B4554;"></div>
+        <div style="position:absolute; bottom:30%; left:22%; width:3px; height:130px; background:#3B4554;"></div>
+        <div style="position:absolute; bottom:30%; left:22%; transform:translateX(-12px); width:28px; height:3px; background:#3B4554;"></div>
+        <div style="position:absolute; bottom:32%; left:38%; width:2px; height:100px; background:#3B4554;"></div>
+        <div style="position:absolute; bottom:32%; left:38%; transform:translateX(-9px); width:22px; height:2px; background:#3B4554;"></div>
+        <div style="position:absolute; bottom:32%; right:38%; width:2px; height:100px; background:#3B4554;"></div>
+        <div style="position:absolute; bottom:32%; right:38%; transform:translateX(9px); width:22px; height:2px; background:#3B4554;"></div>
+        <div style="position:absolute; bottom:30%; right:22%; width:3px; height:130px; background:#3B4554;"></div>
+        <div style="position:absolute; bottom:30%; right:22%; transform:translateX(12px); width:28px; height:3px; background:#3B4554;"></div>
+        <div style="position:absolute; bottom:28%; right:6%; width:3px; height:160px; background:#3B4554;"></div>
+        <div style="position:absolute; bottom:28%; right:6%; transform:translateX(14px); width:32px; height:3px; background:#3B4554;"></div>
+
+        <!-- ballast / ground in front of rails -->
+        <div style="position:absolute; bottom:0; left:0; right:0; height:30%; background:linear-gradient(180deg,#0e1218 0%,#07090c 100%);"></div>
+
+        <!-- ties (sleepers) — perspective trapezoids -->
+        <div style="position:absolute; bottom:1%;  left:50%; transform:translateX(-50%); width:340px; height:14px; background:#3a2a1e; clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%);"></div>
+        <div style="position:absolute; bottom:6%;  left:50%; transform:translateX(-50%); width:240px; height:11px; background:#33251a; clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%);"></div>
+        <div style="position:absolute; bottom:11%; left:50%; transform:translateX(-50%); width:170px; height:9px;  background:#2c2017; clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%);"></div>
+        <div style="position:absolute; bottom:15%; left:50%; transform:translateX(-50%); width:120px; height:7px;  background:#26190f; clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%);"></div>
+        <div style="position:absolute; bottom:19%; left:50%; transform:translateX(-50%); width:84px;  height:5px;  background:#1f150c; clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%);"></div>
+        <div style="position:absolute; bottom:22%; left:50%; transform:translateX(-50%); width:56px;  height:4px;  background:#1a110a; clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%);"></div>
+
+        <!-- rails (left & right) — converging to vanishing point with metallic highlight -->
+        <div style="position:absolute; bottom:0; left:50%; width:0; height:0; border-left:160px solid transparent; border-right:160px solid transparent; border-bottom:300px solid transparent; transform:translateX(-50%);"></div>
+        <div style="position:absolute; bottom:0; left:50%; transform:translateX(-50%);">
+          <svg width="640" height="320" viewBox="0 0 640 320" style="display:block;">
+            <!-- left rail -->
+            <polygon points="180,320 195,320 322,32 318,32" fill="#7a838f"/>
+            <polygon points="184,320 192,320 321,32 319,32" fill="#c2c9d2"/>
+            <!-- right rail -->
+            <polygon points="445,320 460,320 322,32 318,32" fill="#7a838f"/>
+            <polygon points="448,320 456,320 321,32 319,32" fill="#c2c9d2"/>
+          </svg>
+        </div>
+
+        <!-- HUD overlays (top informational) -->
+        <div class="hud-wire">
+          <div class="hud-box" style="top:24px; left:24px; min-width: 260px;">
+            <div class="lab">NEXT STATION</div>
+            <div style="font-size:24px;">渋谷  <span style="color:var(--ink-2)">1.2 km</span></div>
+          </div>
+          <div class="hud-box amber" style="top:24px; right:24px; min-width: 140px;">
+            <div class="lab" style="color:rgba(245,165,36,0.6)">ATC</div>
+            <div style="font-size:36px;">075</div>
+          </div>
+          <div class="hud-box ok" style="top:140px; right:24px; min-width: 140px;">
+            <div class="lab" style="color:rgba(91,192,122,0.6)">TIME / DELAY</div>
+            <div style="font-size:22px;">09:14 +00:12</div>
+          </div>
+        </div>
+
+        <!-- Cab panel (dark, frame-mounted) -->
+        <div class="cab">
+          <!-- mascon (left) -->
+          <div class="notch" style="left:24px;">
+            <div class="label">MASCON</div>
+            <div class="bars">
+              <div class="b on"></div><div class="b on"></div><div class="b on"></div>
+              <div class="b"></div><div class="b"></div>
+            </div>
+            <div class="cur" style="color:var(--amber);">P3</div>
+          </div>
+          <!-- speedometer (center) -->
+          <div class="speedo">
+            <span class="ghost">888</span>
+            <span class="digits">085</span>
+            <span class="unit">km/h</span>
+          </div>
+          <!-- brake (right) -->
+          <div class="notch" style="right:24px;">
+            <div class="label">BRAKE</div>
+            <div class="bars">
+              <div class="b"></div><div class="b"></div><div class="b"></div>
+              <div class="b brake on"></div><div class="b brake on"></div>
+              <div class="b brake on"></div><div class="b brake on"></div><div class="b brake on"></div>
+            </div>
+            <div class="cur" style="color:var(--cyan);">B5</div>
+          </div>
+          <!-- pause -->
+          <div style="position:absolute; bottom:24px; left:50%; transform:translateX(-50%) translateY(-72px); font-family:var(--f-mono); font-size:11px; color:#5a6371; letter-spacing:0.18em;">‖ PAUSE</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     17) 駅構内シーンの見た目
+============================================================ -->
+<section data-label="17 駅構内シーン">
+  <div class="frame">
+    <div class="eyebrow"><span class="dot"></span><span>08 / STATION SCENE — S05</span><span class="num">17</span></div>
+    <div class="title">駅構内シーンの見た目仕様</div>
+    <div class="two-col lead" style="margin-top: 40px;">
+      <div class="tablet">
+        <div class="screen" style="background: linear-gradient(180deg, #1a1812 0%, #0c0e13 60%, #07090c 100%);">
+          <!-- platform roof (deep dark, with truss line) -->
+          <div style="position:absolute; top:0; left:0; right:0; height:34%; background:linear-gradient(180deg,#06080b 0%,#0d1117 100%); border-bottom:1px solid #1a2030;"></div>
+          <div style="position:absolute; top:32%; left:0; right:0; height:1px; background:#2A323F;"></div>
+          <!-- ceiling lights (warm) -->
+          <div style="position:absolute; top:6%; left:15%; width:120px; height:6px; background:#f5d68a; box-shadow:0 0 28px rgba(245,214,138,0.35);"></div>
+          <div style="position:absolute; top:6%; left:42%; width:120px; height:6px; background:#f5d68a; box-shadow:0 0 28px rgba(245,214,138,0.35);"></div>
+          <div style="position:absolute; top:6%; left:69%; width:120px; height:6px; background:#f5d68a; box-shadow:0 0 28px rgba(245,214,138,0.35);"></div>
+
+          <!-- station sign (suspended) -->
+          <div style="position:absolute; top:14%; left:50%; transform:translateX(-50%); border:1.5px solid #c2c9d2; padding:8px 28px; font-family:var(--f-mono); color:#e7ecf3; font-size:18px; background:#0a0d11; box-shadow:0 4px 18px rgba(0,0,0,0.6);">
+            <div style="font-size:9px; color:#6B7686; letter-spacing:0.2em; margin-bottom:2px;">JY 17 · 新宿</div>
+            SHINJUKU
+          </div>
+
+          <!-- platform floor -->
+          <div style="position:absolute; bottom:0; left:0; right:0; height:30%; background:linear-gradient(180deg,#1C232E 0%, #161b24 100%); border-top:1px solid #2A323F;"></div>
+          <!-- platform edge dark strip -->
+          <div style="position:absolute; bottom:30%; left:0; right:0; height:3px; background:#0a0d11;"></div>
+          <!-- yellow tactile line (dotted block pattern) -->
+          <div style="position:absolute; bottom:26%; left:0; right:0; height:14px; background:repeating-linear-gradient(90deg, #F5A524 0 22px, #b3791a 22px 26px, #F5A524 26px 48px, transparent 48px 52px);"></div>
+          <!-- floor tiling lines -->
+          <div style="position:absolute; bottom:0; left:0; right:0; height:30%; background:repeating-linear-gradient(0deg, transparent 0 28px, rgba(255,255,255,0.03) 28px 29px);"></div>
+
+          <!-- pillars (with caps) -->
+          <div style="position:absolute; top:34%; bottom:30%; left:14%; width:34px; background:linear-gradient(90deg,#1a1f28,#2A323F,#1a1f28); border:1px solid #0a0d11;"></div>
+          <div style="position:absolute; top:34%; left:14%; transform:translateX(-6px); width:46px; height:8px; background:#2A323F;"></div>
+          <div style="position:absolute; top:35%; bottom:30%; left:46%; width:30px; background:linear-gradient(90deg,#1a1f28,#2A323F,#1a1f28); border:1px solid #0a0d11;"></div>
+          <div style="position:absolute; top:35%; left:46%; transform:translateX(-6px); width:42px; height:6px; background:#2A323F;"></div>
+          <div style="position:absolute; top:36%; bottom:30%; left:78%; width:24px; background:linear-gradient(90deg,#1a1f28,#2A323F,#1a1f28); border:1px solid #0a0d11;"></div>
+          <div style="position:absolute; top:36%; left:78%; transform:translateX(-5px); width:34px; height:5px; background:#2A323F;"></div>
+
+          <!-- track in front (rails, ties) -->
+          <div style="position:absolute; bottom:0; left:50%; transform:translateX(-50%);">
+            <svg width="640" height="220" viewBox="0 0 640 220" style="display:block;">
+              <!-- ties -->
+              <rect x="60" y="180" width="520" height="14" fill="#2c2017"/>
+              <polygon points="120,150 520,150 540,170 100,170" fill="#33251a"/>
+              <polygon points="170,128 470,128 490,144 150,144" fill="#3a2a1e"/>
+              <polygon points="210,108 430,108 446,122 194,122" fill="#3a2a1e"/>
+              <!-- rails -->
+              <polygon points="200,200 220,200 322,40 318,40" fill="#7a838f"/>
+              <polygon points="206,200 214,200 321,40 319,40" fill="#c2c9d2"/>
+              <polygon points="420,200 440,200 322,40 318,40" fill="#7a838f"/>
+              <polygon points="426,200 434,200 321,40 319,40" fill="#c2c9d2"/>
+            </svg>
+          </div>
+
+          <!-- HUD overlays -->
+          <div class="hud-wire">
+            <div class="hud-box ok" style="top:24px; left:24px;"><div class="lab" style="color:rgba(91,192,122,0.6)">DOORS</div><div style="font-size:22px;">CLOSING…</div></div>
+            <div class="hud-box amber" style="top:24px; right:24px;"><div class="lab" style="color:rgba(245,165,36,0.6)">DEPART IN</div><div style="font-size:22px;">00:18</div></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <table class="spec">
+          <tr><th>視点</th><td>運転台一人称、ホーム正面。停止目標マーカーを床面に投影。</td></tr>
+          <tr><th>背景</th><td>屋根トラス・天井蛍光灯（暖色）・矩形柱・タイル床・黄色点字ブロック・駅名標（番号付き）。線路は消失点へ収束。</td></tr>
+          <tr><th>ライティング</th><td>時間帯プリセット（朝／昼／夕／夜）で蛍光灯と空の色温度を切替。</td></tr>
+          <tr><th>サウンド</th><td>環境音（人声・風）／発車ベル／ドア閉SE。</td></tr>
+          <tr><th>HUD</th><td>「DOORS CLOSING」「DEPART IN MM:SS」のみ。速度計はゼロで非強調。</td></tr>
+          <tr><th>遷移</th><td>ベル後、マスコンで走行シーンへ連続。暗転禁止。</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     18) 走行シーンの見た目
+============================================================ -->
+<section data-label="18 走行シーン">
+  <div class="frame">
+    <div class="eyebrow"><span class="dot"></span><span>09 / RUN SCENE — S06</span><span class="num">18</span></div>
+    <div class="title">走行シーンの見た目仕様</div>
+    <div class="two-col lead" style="margin-top: 40px;">
+      <div class="tablet">
+        <div class="screen" style="background: linear-gradient(180deg, #2a3548 0%, #4a5266 30%, #1a2030 55%, #07090c 100%);">
+          <!-- horizon -->
+          <div style="position:absolute; top:48%; left:0; right:0; height:1px; background:#3B4554;"></div>
+
+          <!-- skyline (varied heights, varied tones) -->
+          <div style="position:absolute; top:38%; left:2%;  width:30px; height:60px; background:#171c25;"></div>
+          <div style="position:absolute; top:30%; left:7%;  width:46px; height:100px; background:#1a2230;"></div>
+          <div style="position:absolute; top:36%; left:14%; width:28px; height:70px; background:#171c25;"></div>
+          <div style="position:absolute; top:22%; left:20%; width:58px; height:140px; background:#1f2632;"></div>
+          <div style="position:absolute; top:34%; left:30%; width:34px; height:80px; background:#171c25;"></div>
+          <div style="position:absolute; top:26%; left:38%; width:50px; height:120px; background:#1a2230;"></div>
+          <div style="position:absolute; top:34%; left:48%; width:30px; height:74px; background:#171c25;"></div>
+          <div style="position:absolute; top:18%; left:55%; width:62px; height:160px; background:#222a36;"></div>
+          <div style="position:absolute; top:32%; left:66%; width:40px; height:90px; background:#1a2230;"></div>
+          <div style="position:absolute; top:24%; left:74%; width:46px; height:130px; background:#1f2632;"></div>
+          <div style="position:absolute; top:36%; left:84%; width:34px; height:60px; background:#171c25;"></div>
+          <div style="position:absolute; top:30%; left:91%; width:30px; height:90px; background:#1a2230;"></div>
+          <!-- antennas -->
+          <div style="position:absolute; top:18%; left:25%; width:1px; height:14px; background:#3B4554;"></div>
+          <div style="position:absolute; top:14%; left:58%; width:1px; height:14px; background:#3B4554;"></div>
+
+          <!-- sound walls (concrete) -->
+          <div style="position:absolute; bottom:24%; left:0;     width:22%; height:80px; background:linear-gradient(180deg,#3b4554 0%,#222a36 100%); clip-path: polygon(0 0, 100% 60%, 100% 100%, 0 100%); border-right:1px solid #0a0d11;"></div>
+          <div style="position:absolute; bottom:24%; right:0;    width:22%; height:80px; background:linear-gradient(180deg,#3b4554 0%,#222a36 100%); clip-path: polygon(0 60%, 100% 0, 100% 100%, 0 100%); border-left:1px solid #0a0d11;"></div>
+          <!-- soundwall paneling lines -->
+          <div style="position:absolute; bottom:24%; left:5%; width:1px; height:60px; background:rgba(0,0,0,0.4);"></div>
+          <div style="position:absolute; bottom:24%; left:11%; width:1px; height:50px; background:rgba(0,0,0,0.4);"></div>
+          <div style="position:absolute; bottom:24%; right:5%; width:1px; height:60px; background:rgba(0,0,0,0.4);"></div>
+          <div style="position:absolute; bottom:24%; right:11%; width:1px; height:50px; background:rgba(0,0,0,0.4);"></div>
+
+          <!-- catenary poles (left/right pairs, perspective) -->
+          <div style="position:absolute; bottom:32%; left:8%;  width:3px; height:170px; background:#3B4554;"></div>
+          <div style="position:absolute; bottom:32%; left:8%;  transform:translateX(-18px); width:36px; height:3px; background:#3B4554;"></div>
+          <div style="position:absolute; bottom:34%; left:22%; width:2.5px; height:130px; background:#3B4554;"></div>
+          <div style="position:absolute; bottom:34%; left:22%; transform:translateX(-14px); width:28px; height:2.5px; background:#3B4554;"></div>
+          <div style="position:absolute; bottom:36%; left:34%; width:2px; height:100px; background:#3B4554;"></div>
+          <div style="position:absolute; bottom:36%; left:34%; transform:translateX(-10px); width:22px; height:2px; background:#3B4554;"></div>
+          <div style="position:absolute; bottom:37%; left:42%; width:1.5px; height:80px; background:#3B4554;"></div>
+          <div style="position:absolute; bottom:37%; left:42%; transform:translateX(-8px); width:18px; height:1.5px; background:#3B4554;"></div>
+          <div style="position:absolute; bottom:37%; right:42%; width:1.5px; height:80px; background:#3B4554;"></div>
+          <div style="position:absolute; bottom:37%; right:42%; transform:translateX(8px); width:18px; height:1.5px; background:#3B4554;"></div>
+          <div style="position:absolute; bottom:36%; right:34%; width:2px; height:100px; background:#3B4554;"></div>
+          <div style="position:absolute; bottom:36%; right:34%; transform:translateX(10px); width:22px; height:2px; background:#3B4554;"></div>
+          <div style="position:absolute; bottom:34%; right:22%; width:2.5px; height:130px; background:#3B4554;"></div>
+          <div style="position:absolute; bottom:34%; right:22%; transform:translateX(14px); width:28px; height:2.5px; background:#3B4554;"></div>
+          <div style="position:absolute; bottom:32%; right:8%; width:3px; height:170px; background:#3B4554;"></div>
+          <div style="position:absolute; bottom:32%; right:8%; transform:translateX(18px); width:36px; height:3px; background:#3B4554;"></div>
+          <!-- catenary wires (thin horizontal) -->
+          <div style="position:absolute; bottom:50%; left:8%; right:8%; height:1px; background:rgba(194,201,210,0.3);"></div>
+
+          <!-- ballast / track bed -->
+          <div style="position:absolute; bottom:0; left:0; right:0; height:32%; background:linear-gradient(180deg,#0e1218 0%,#07090c 100%);"></div>
+
+          <!-- sleepers / ties — perspective trapezoids -->
+          <div style="position:absolute; bottom:0;   left:50%; transform:translateX(-50%); width:380px; height:16px; background:#3a2a1e; clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%);"></div>
+          <div style="position:absolute; bottom:5%;  left:50%; transform:translateX(-50%); width:280px; height:13px; background:#33251a; clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%);"></div>
+          <div style="position:absolute; bottom:9%;  left:50%; transform:translateX(-50%); width:200px; height:10px; background:#2c2017; clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%);"></div>
+          <div style="position:absolute; bottom:13%; left:50%; transform:translateX(-50%); width:140px; height:8px;  background:#26190f; clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%);"></div>
+          <div style="position:absolute; bottom:17%; left:50%; transform:translateX(-50%); width:100px; height:6px;  background:#1f150c; clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%);"></div>
+          <div style="position:absolute; bottom:20%; left:50%; transform:translateX(-50%); width:70px;  height:4px;  background:#1a110a; clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%);"></div>
+          <div style="position:absolute; bottom:23%; left:50%; transform:translateX(-50%); width:46px;  height:3px;  background:#150d08; clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%);"></div>
+
+          <!-- rails — converging, with metallic top highlight -->
+          <div style="position:absolute; bottom:0; left:50%; transform:translateX(-50%);">
+            <svg width="700" height="320" viewBox="0 0 700 320" style="display:block;">
+              <!-- left rail -->
+              <polygon points="200,320 220,320 352,40 348,40" fill="#5e6772"/>
+              <polygon points="206,320 214,320 351,40 349,40" fill="#c2c9d2"/>
+              <polygon points="208,320 212,320 350.6,40 349.4,40" fill="#eef2f7"/>
+              <!-- right rail -->
+              <polygon points="480,320 500,320 352,40 348,40" fill="#5e6772"/>
+              <polygon points="486,320 494,320 351,40 349,40" fill="#c2c9d2"/>
+              <polygon points="488,320 492,320 350.6,40 349.4,40" fill="#eef2f7"/>
+            </svg>
+          </div>
+
+          <!-- HUD overlays (top only) -->
+          <div class="hud-wire">
+            <div class="hud-box amber" style="top:24px; right:24px;"><div class="lab" style="color:rgba(245,165,36,0.6)">ATC</div><div style="font-size:24px;">075</div></div>
+            <div class="hud-box" style="top:24px; left:24px;"><div class="lab">NEXT</div><div style="font-size:18px;">渋谷  0.6 km</div></div>
+          </div>
+
+          <!-- Cab panel -->
+          <div class="cab">
+            <div class="notch" style="left:24px;">
+              <div class="label">MASCON</div>
+              <div class="bars">
+                <div class="b on"></div><div class="b on"></div><div class="b on"></div>
+                <div class="b"></div><div class="b"></div>
+              </div>
+              <div class="cur" style="color:var(--amber);">P3</div>
+            </div>
+            <div class="speedo">
+              <span class="ghost">888</span>
+              <span class="digits">072</span>
+              <span class="unit">km/h</span>
+            </div>
+            <div class="notch" style="right:24px;">
+              <div class="label">BRAKE</div>
+              <div class="bars">
+                <div class="b"></div><div class="b"></div><div class="b"></div>
+                <div class="b"></div><div class="b"></div>
+                <div class="b"></div><div class="b"></div><div class="b"></div>
+              </div>
+              <div class="cur" style="color:#5a6371;">N</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <table class="spec">
+          <tr><th>視点</th><td>運転台一人称。前面ガラス越し。手前にハンドル類のシルエットを薄く。</td></tr>
+          <tr><th>景色</th><td>3層ビル群・防音壁・架線柱（左右ペア×7段）・架線。区間中盤に踏切／トンネル等の特徴を最低1個。</td></tr>
+          <tr><th>線路演出</th><td>レールはIビーム断面（暗→明→ハイライト）。枕木7段の台形が消失点へ収束し速度同期で流れる。</td></tr>
+          <tr><th>気象</th><td>晴／曇／雨（ワイパー）／雪（粒子）。Flutter から <span class="mono">weather</span> で切替。</td></tr>
+          <tr><th>カメラ揺れ</th><td>加減速・継ぎ目で微小な縦揺れ。停車時は停止。</td></tr>
+          <tr><th>停車判定</th><td>停止目標位置との誤差を <span class="mono">stopOffset(m)</span> として記録。</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     19) リザルト画面 — 仕様
+============================================================ -->
+<section data-label="19 リザルト 仕様">
+  <div class="frame">
+    <div class="eyebrow"><span class="dot"></span><span>10 / RESULT — S08</span><span class="num">19</span></div>
+    <div class="title">リザルト画面 — 仕様</div>
+    <table class="spec" style="margin-top: 40px;">
+      <tr><th>目的</th><td>1走行の結果を即座に振り返り、次の走行へ誘導する。</td></tr>
+      <tr><th>配置</th><td>上：総合スコア（大きく）／中：内訳テーブル（停止位置・遅延・操作） ／下：CTA「もう一度」「車両を変える」「ホームへ」</td></tr>
+      <tr><th>表示テキスト</th><td>見出し「RUN COMPLETE」／スコア「92」／内訳「停止位置 +0.4 m」「遅延 +12s」「ブレーキ操作 8回」「ATC超過 0回」／CTA上記3つ</td></tr>
+      <tr><th>色</th><td>スコア <span class="mono">--cyan</span>。OK行 <span class="mono">--green</span>、減点行 <span class="mono">--red</span>。背景 <span class="mono">--bg</span>。</td></tr>
+      <tr><th>操作</th><td>「もう一度」→ 同条件で S05 起動／「車両を変える」→ S03／「ホームへ」→ S02。</td></tr>
+      <tr><th>実装担当</th><td><span class="tag flutter">Flutter</span>。Unity からの <span class="mono">resultJson</span> を受領しレンダリング。記録は <span class="mono">runs</span> テーブルへ保存。</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ============================================================
+     20) リザルト画面 — レイアウト
+============================================================ -->
+<section data-label="20 リザルト レイアウト">
+  <div class="frame">
+    <div class="eyebrow"><span class="dot"></span><span>10 / RESULT — S08</span><span class="num">20</span></div>
+    <div class="title">リザルト画面 — レイアウト</div>
+    <div class="two-col lead" style="margin-top: 40px;">
+      <div style="display:flex; align-items:center; justify-content:center;">
+        <div class="phone">
+          <div class="screen" style="padding: 18px; gap: 14px; display: flex; flex-direction: column;">
+            <div style="font-family:var(--f-mono); color:var(--ink-3); font-size: 11px; letter-spacing:0.16em;">RUN COMPLETE</div>
+            <div style="font-size:14px; color:var(--ink-2);">山手線 内回り　新宿 → 渋谷</div>
+            <div style="display:flex; align-items:baseline; gap:8px;">
+              <div style="font-family:var(--f-mono); font-size: 96px; line-height:1; color: var(--cyan); font-weight:600;">92</div>
+              <div style="font-size:14px; color:var(--ink-3);">/ 100</div>
+            </div>
+            <div style="border-top:1px solid var(--line); padding-top:12px; display:flex; flex-direction:column; gap:8px; font-size:13px;">
+              <div style="display:flex; justify-content:space-between;"><span style="color:var(--ink-2);">停止位置</span><span style="font-family:var(--f-mono); color:var(--green);">+0.4 m</span></div>
+              <div style="display:flex; justify-content:space-between;"><span style="color:var(--ink-2);">遅延</span><span style="font-family:var(--f-mono); color:var(--amber);">+12 s</span></div>
+              <div style="display:flex; justify-content:space-between;"><span style="color:var(--ink-2);">ブレーキ操作</span><span style="font-family:var(--f-mono);">8 回</span></div>
+              <div style="display:flex; justify-content:space-between;"><span style="color:var(--ink-2);">ATC超過</span><span style="font-family:var(--f-mono); color:var(--green);">0 回</span></div>
+            </div>
+            <button style="margin-top:auto; background: var(--amber); color:#0E1116; border:0; border-radius: 6px; padding: 14px; font-weight: 700; font-size: 15px;">もう一度走る</button>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <div style="background:var(--bg-3); border:1px solid var(--line); border-radius:6px; padding:12px; font-size:12px; text-align:center;">車両を変える</div>
+              <div style="background:var(--bg-3); border:1px solid var(--line); border-radius:6px; padding:12px; font-size:12px; text-align:center;">ホームへ</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <table class="spec">
+          <tr><th>ヘッダ</th><td>「RUN COMPLETE」と区間名。装飾は控えめに。</td></tr>
+          <tr><th>スコア</th><td>大きく cyan で配置。/100 の補助表記。</td></tr>
+          <tr><th>内訳</th><td>4行。値は等幅、状態色（OK=緑／注意=黄／NG=赤）で意味を補強。</td></tr>
+          <tr><th>主CTA</th><td>「もう一度走る」。amber 塗り、画面幅100%。</td></tr>
+          <tr><th>サブCTA</th><td>「車両を変える」「ホームへ」の2列カード。</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     21) デザイントークン
+============================================================ -->
+<section data-label="21 デザイントークン">
+  <div class="frame">
+    <div class="eyebrow"><span class="dot"></span><span>11 / TOKENS</span><span class="num">21</span></div>
+    <div class="title">デザイントークン</div>
+    <div class="subtitle">Flutter / Unity 双方で同じ名前のトークンを参照する。</div>
+    <div class="tokens">
+      <div class="token"><div class="sw" style="background:#0E1116;"></div><div class="name">--bg</div><div class="hex">#0E1116</div></div>
+      <div class="token"><div class="sw" style="background:#151A22;"></div><div class="name">--bg-2</div><div class="hex">#151A22</div></div>
+      <div class="token"><div class="sw" style="background:#1C232E;"></div><div class="name">--bg-3</div><div class="hex">#1C232E</div></div>
+      <div class="token"><div class="sw" style="background:#E7ECF3;"></div><div class="name">--ink</div><div class="hex">#E7ECF3</div></div>
+      <div class="token"><div class="sw" style="background:#F5A524;"></div><div class="name">--amber  /  signal</div><div class="hex">#F5A524</div></div>
+      <div class="token"><div class="sw" style="background:#4CC2D9;"></div><div class="name">--cyan  /  speed</div><div class="hex">#4CC2D9</div></div>
+      <div class="token"><div class="sw" style="background:#5BC07A;"></div><div class="name">--green  /  ok</div><div class="hex">#5BC07A</div></div>
+      <div class="token"><div class="sw" style="background:#E5484D;"></div><div class="name">--red  /  alert</div><div class="hex">#E5484D</div></div>
+    </div>
+    <table class="spec" style="margin-top: 24px;">
+      <tr><th>タイポ</th><td>和文 Noto Sans JP 400/500/700／英数 JetBrains Mono 400/500/600。本文 16–18px、HUD 数値は 36–64px。</td></tr>
+      <tr><th>角丸</th><td>カード 6px／ボタン 6px／チップ 999px（pill）。</td></tr>
+      <tr><th>境界線</th><td>標準 1px <span class="mono">--line</span>／強調 1.5px <span class="mono">--amber</span>／破線は注意・予約枠で使用。</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ============================================================
+     22) 実装担当サマリー
+============================================================ -->
+<section data-label="22 実装担当サマリー">
+  <div class="frame">
+    <div class="eyebrow"><span class="dot"></span><span>12 / HANDOFF</span><span class="num">22</span></div>
+    <div class="title">実装担当サマリー</div>
+    <table class="list" style="margin-top: 40px;">
+      <thead><tr>
+        <th style="width:90px;">ID</th><th>画面 / 要素</th><th>担当</th><th>主なI/O</th>
+      </tr></thead>
+      <tbody>
+        <tr><td><span class="id">S01</span></td><td>スプラッシュ</td><td><span class="tag flutter">Flutter</span></td><td>—</td></tr>
+        <tr><td><span class="id">S02</span></td><td>ホーム</td><td><span class="tag flutter">Flutter</span></td><td>read <span class="mono">last_run.json</span></td></tr>
+        <tr><td><span class="id">S03</span></td><td>車両選択</td><td><span class="tag flutter">Flutter</span></td><td>read <span class="mono">vehicles.json</span></td></tr>
+        <tr><td><span class="id">S04</span></td><td>路線選択</td><td><span class="tag flutter">Flutter</span></td><td>read <span class="mono">routes.json</span> → <span class="mono">startRun(payload)</span></td></tr>
+        <tr><td><span class="id">S05</span></td><td>駅構内</td><td><span class="tag unity">Unity</span></td><td>recv <span class="mono">payload</span></td></tr>
+        <tr><td><span class="id">S06</span></td><td>走行</td><td><span class="tag unity">Unity</span></td><td>send <span class="mono">onRunFinished(resultJson)</span></td></tr>
+        <tr><td><span class="id">S07</span></td><td>一時停止</td><td><span class="tag both">Flutter overlay</span></td><td>Unity に <span class="mono">pause/resume</span></td></tr>
+        <tr><td><span class="id">S08</span></td><td>リザルト</td><td><span class="tag flutter">Flutter</span></td><td>recv <span class="mono">resultJson</span>, write <span class="mono">runs</span></td></tr>
+        <tr><td><span class="id">S09</span></td><td>記録 / 設定</td><td><span class="tag flutter">Flutter</span></td><td>read <span class="mono">runs</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+</deck-stage>
+</body>
+</html>

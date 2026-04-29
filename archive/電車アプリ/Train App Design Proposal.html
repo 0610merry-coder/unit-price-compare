@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>電車アプリ デザイン提案</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800;900&family=DotGothic16&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', 'M PLUS Rounded 1c', -apple-system, system-ui, sans-serif;
+    background: #F3EDE1;
+    color: #1F2937;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page {
+    max-width: 1760px; margin: 0 auto; padding: 48px 40px 80px;
+  }
+  .hero {
+    display: grid; grid-template-columns: 1fr auto; gap: 40px; align-items: end;
+    padding-bottom: 28px; border-bottom: 1px solid #D9CFBE;
+    margin-bottom: 40px;
+  }
+  .eyebrow {
+    font-size: 12px; letter-spacing: 2px; font-weight: 700;
+    color: #B24A3A; text-transform: uppercase;
+  }
+  h1 {
+    font-family: 'M PLUS Rounded 1c', sans-serif;
+    font-size: 56px; font-weight: 900; margin: 8px 0 12px;
+    color: #1A2740; letter-spacing: -0.5px;
+  }
+  .lede { font-size: 17px; line-height: 1.7; color: #4B5563; max-width: 720px; }
+  .hero-meta { font-size: 13px; color: #6B7280; text-align: right; line-height: 1.7; }
+
+  h2 {
+    font-family: 'M PLUS Rounded 1c', sans-serif;
+    font-size: 32px; font-weight: 900; margin: 0 0 8px; color: #1A2740;
+  }
+  h2 .num {
+    display: inline-block; width: 42px; height: 42px; border-radius: 12px;
+    background: #1A2740; color: #FFE9B8; font-size: 20px;
+    text-align: center; line-height: 42px; margin-right: 14px; vertical-align: middle;
+  }
+  h3 {
+    font-family: 'M PLUS Rounded 1c', sans-serif;
+    font-size: 20px; font-weight: 800; margin: 0 0 10px; color: #1A2740;
+  }
+  .sub { color: #6B7280; font-size: 14px; margin: 0 0 24px; }
+  section { margin-bottom: 72px; }
+
+  /* Art direction block */
+  .ad-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; margin-top: 20px; }
+  .ad-card {
+    background: #fff; border-radius: 20px; padding: 22px;
+    box-shadow: 0 2px 0 #E5DCC8, 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .ad-card h3 { margin-bottom: 6px; }
+  .ad-card p { font-size: 14px; line-height: 1.65; color: #4B5563; margin: 0; }
+  .swatches { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .sw { width: 44px; height: 44px; border-radius: 12px; box-shadow: 0 2px 0 rgba(0,0,0,0.06); position: relative; }
+  .sw small {
+    position: absolute; bottom: -18px; left: 0; right: 0; text-align: center;
+    font-size: 10px; color: #6B7280; font-family: 'Inter', monospace;
+  }
+  .shape-demo { display: flex; gap: 10px; align-items: flex-end; margin-top: 12px; }
+  .shape-demo div {
+    background: #1A2740; opacity: 0.9;
+  }
+  .type-demo { margin-top: 10px; }
+  .type-demo .big {
+    font-family: 'M PLUS Rounded 1c', sans-serif;
+    font-weight: 900; font-size: 36px; color: #1A2740; line-height: 1;
+  }
+  .type-demo .mid {
+    font-family: 'M PLUS Rounded 1c', sans-serif;
+    font-weight: 700; font-size: 20px; color: #1A2740; margin-top: 4px;
+  }
+  .type-demo .dot {
+    font-family: 'DotGothic16', monospace; font-size: 24px; color: #FFB84A;
+    text-shadow: 0 0 8px #FF8A1A; background: #120A02; padding: 4px 10px;
+    border-radius: 6px; display: inline-block; margin-top: 10px;
+  }
+
+  /* Screen grid */
+  .screens {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px;
+    margin-top: 12px;
+  }
+  .screen-card {
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .screen-label {
+    font-family: 'M PLUS Rounded 1c', sans-serif;
+    font-size: 22px; font-weight: 900; color: #1A2740; margin-bottom: 4px;
+  }
+  .screen-tag {
+    font-size: 11px; font-weight: 700; letter-spacing: 1.5px;
+    color: #B24A3A; text-transform: uppercase; margin-bottom: 16px;
+  }
+  .phone-wrap {
+    transform: scale(0.88); transform-origin: top center;
+    margin-bottom: -80px;
+  }
+  .screen-notes {
+    background: #fff; border-radius: 16px; padding: 18px 20px;
+    box-shadow: 0 2px 0 #E5DCC8;
+    margin-top: 24px; width: 100%; max-width: 380px;
+    font-size: 13px; line-height: 1.65; color: #374151;
+  }
+  .screen-notes ul { margin: 8px 0 0; padding-left: 18px; }
+  .screen-notes li { margin-bottom: 4px; }
+  .screen-notes .heading {
+    font-family: 'M PLUS Rounded 1c', sans-serif;
+    font-weight: 800; color: #1A2740; font-size: 14px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .screen-notes .heading::before {
+    content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 4px;
+    background: #FFB347;
+  }
+  .screen-notes + .screen-notes { margin-top: 10px; }
+
+  /* Components block */
+  .comp-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px;
+    margin-top: 16px;
+  }
+  .comp-card {
+    background: #fff; border-radius: 22px; padding: 22px;
+    box-shadow: 0 2px 0 #E5DCC8;
+    display: flex; flex-direction: column; gap: 14px;
+    min-height: 260px;
+  }
+  .comp-stage {
+    flex: 1; background: #FBF5E6; border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    padding: 14px; min-height: 120px;
+  }
+  .comp-stage.dark { background: #0E1824; }
+  .comp-card h3 { margin: 0; }
+  .comp-card p { font-size: 13px; line-height: 1.6; color: #4B5563; margin: 0; }
+
+  /* Priority */
+  .prio-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; margin-top: 20px; }
+  .prio-card {
+    background: #fff; border-radius: 20px; padding: 24px; box-shadow: 0 2px 0 #E5DCC8;
+  }
+  .prio-card h3 { margin-top: 0; }
+  .prio-card.must h3 { color: #B24A3A; }
+  .prio-card.should h3 { color: #C77F1F; }
+  .prio-card.optional h3 { color: #3A6FB8; }
+  .prio-card ul { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.75; color: #374151; }
+  .prio-card li { margin-bottom: 6px; }
+  .badge {
+    display: inline-block; font-size: 10px; font-weight: 800; letter-spacing: 1.2px;
+    padding: 3px 8px; border-radius: 8px; vertical-align: middle;
+  }
+  .badge.must { background: #FDE8E4; color: #B24A3A; }
+  .badge.should { background: #FDEBCC; color: #8A5410; }
+  .badge.optional { background: #E0ECFA; color: #2B5A90; }
+
+  /* Example reusable button demo */
+  .ex-btn {
+    height: 80px; width: 100%; border-radius: 24px;
+    background: linear-gradient(180deg, #FF6B6B 0%, #E84545 100%);
+    box-shadow: 0 6px 0 #B32A2A, 0 10px 18px rgba(0,0,0,0.15);
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    color: #fff; font-family: 'M PLUS Rounded 1c'; font-weight: 900; font-size: 26px;
+  }
+  .ex-pill {
+    height: 56px; width: 100%; border-radius: 28px;
+    background: #FFB347; box-shadow: 0 5px 0 rgba(0,0,0,0.2), inset 0 0 0 3px #fff;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-family: 'M PLUS Rounded 1c'; font-weight: 900; font-size: 20px;
+    gap: 8px;
+  }
+  .ex-panel {
+    width: 140px; height: 110px; border-radius: 16px;
+    background: linear-gradient(180deg, #1A2740 0%, #0E1824 100%);
+    border: 2px solid #2A3A58;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: #9AB0CC; box-shadow: inset 0 0 18px rgba(0,0,0,0.5);
+  }
+  .ex-panel .v {
+    font-family: 'DotGothic16'; font-size: 38px; color: #FFB84A;
+    text-shadow: 0 0 10px #FF8A1A; line-height: 1;
+  }
+  .ex-panel .l { font-size: 11px; font-weight: 700; margin-bottom: 2px; }
+  .ex-panel .u { font-size: 10px; margin-top: 2px; }
+  .ex-board {
+    width: 100%; height: 64px; background: #120A02; border-radius: 12px;
+    border: 3px solid #3A2610; display: flex; align-items: center; gap: 10px;
+    padding: 0 14px; box-shadow: inset 0 0 18px rgba(255,140,40,0.15);
+  }
+  .ex-board .lbl {
+    font-size: 11px; color: #FFB84A; font-weight: 900;
+    background: rgba(255,170,60,0.1); padding: 3px 8px; border-radius: 6px;
+  }
+  .ex-board .name {
+    font-family: 'DotGothic16'; font-size: 26px; color: #FFB84A;
+    text-shadow: 0 0 10px #FF8A1A; letter-spacing: 1.5px;
+  }
+  .ex-msg {
+    background: #fff; padding: 10px 20px; border-radius: 22px;
+    box-shadow: 0 5px 0 #E84545;
+    font-family: 'M PLUS Rounded 1c'; font-weight: 900; font-size: 20px;
+    color: #E84545; display: inline-flex; align-items: center; gap: 8px;
+  }
+  .ex-star {
+    display: inline-flex; gap: 4px; background: rgba(255,255,255,0.9);
+    padding: 8px 14px; border-radius: 22px; box-shadow: 0 3px 0 rgba(0,0,0,0.08);
+  }
+  .ex-star span { font-size: 22px; }
+  .ex-star .on { color: #FFC83D; filter: drop-shadow(0 2px 0 rgba(0,0,0,0.1)); }
+  .ex-star .off { color: #E5E5E5; }
+  .ex-card {
+    width: 96px; aspectRatio: '1 / 1.1';
+    width: 96px; height: 108px; border-radius: 18px; background: #fff;
+    box-shadow: 0 0 0 3px #2E5F3E, 0 4px 0 rgba(0,0,0,0.08);
+    padding: 8px; display: flex; flex-direction: column; align-items: center;
+  }
+  .ex-card .face {
+    flex: 1; width: 100%; border-radius: 12px; background: #2E5F3E;
+    display: flex; align-items: center; justify-content: center; color: #fff;
+    font-size: 10px; font-weight: 900; position: relative; margin-bottom: 4px;
+  }
+  .ex-card .face::before,
+  .ex-card .face::after {
+    content: ''; position: absolute; top: 28%; width: 10px; height: 12px;
+    border-radius: 6px; background: #fff;
+  }
+  .ex-card .face::before { left: 22%; }
+  .ex-card .face::after { right: 22%; }
+  .ex-card .nm { font-size: 11px; font-weight: 900; color: #1A2740; }
+
+  /* Utility */
+  .note {
+    background: #FFF9E8; border-left: 4px solid #E8A82C;
+    padding: 14px 18px; border-radius: 8px; font-size: 13px; line-height: 1.7;
+    color: #6B4A00; margin-top: 20px;
+  }
+  .footer-note {
+    margin-top: 60px; padding-top: 28px; border-top: 1px solid #D9CFBE;
+    font-size: 12px; color: #6B7280; line-height: 1.7;
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel" src="ios-frame.jsx"></script>
+<script type="text/babel" src="screens/home.jsx"></script>
+<script type="text/babel" src="screens/train-select.jsx"></script>
+<script type="text/babel" src="screens/drive-easy.jsx"></script>
+<script type="text/babel" src="screens/real-drive.jsx"></script>
+
+<script type="text/babel">
+const { IOSDevice } = window;
+
+function Phone({ children }) {
+  return (
+    <IOSDevice width={360} height={780} dark={false}>
+      {children}
+    </IOSDevice>
+  );
+}
+
+function App() {
+  return (
+    <div className="page">
+      {/* ── HERO ── */}
+      <div className="hero">
+        <div>
+          <div className="eyebrow">Design Proposal · v1</div>
+          <h1>でんしゃあそび<br/>デザイン提案</h1>
+          <p className="lede">
+            2歳前後の子どもが、迷わず・安心して・たのしく遊べる電車アプリへ。
+            やさしさを基調に、リアルモードだけはほんの少しだけ“運転席感”をしのばせる——
+            全体で一本筋の通った世界観を提案します。
+          </p>
+        </div>
+        <div className="hero-meta">
+          toddler_train_app<br/>
+          4 screens · 7 components<br/>
+          日本語 / ひらがな中心
+        </div>
+      </div>
+
+      {/* ── 1. ART DIRECTION ── */}
+      <section>
+        <h2><span className="num">1</span>アートディレクション</h2>
+        <p className="sub">一貫した世界観 ＝「おもちゃ箱の中の、ちいさな鉄道王国」</p>
+
+        <div className="ad-grid">
+          <div className="ad-card">
+            <h3>世界観</h3>
+            <p>
+              絵本とおもちゃ箱の中間。フラットすぎず、ぽってり厚みのある立体感。
+              怖い陰影やリアル質感は避け、すべての要素に<strong>やわらかい影</strong>を付けて
+              「押せそう」「つかめそう」な手触りを出します。
+              リアルモードだけは舞台袖が暗転して、夜行列車の運転席に切り替わる——そんなシアター的切り替え。
+            </p>
+          </div>
+          <div className="ad-card">
+            <h3>配色</h3>
+            <p>
+              ベースはクリーム白＋空色＋芝緑の“昼間の公園”トーン。
+              各電車のシンボルカラーは忠実に（※完全オリジナルの造形で表現）、アクセントは暖色1色に絞ります。
+              リアルモードだけネイビー(#0E1824)＋琥珀色の電光表示にトーンチェンジ。
+            </p>
+            <div className="swatches">
+              <div className="sw" style={{background:'#FFF6E5'}}><small>cream</small></div>
+              <div className="sw" style={{background:'#CDEAFB'}}><small>sky</small></div>
+              <div className="sw" style={{background:'#7FCB6E'}}><small>grass</small></div>
+              <div className="sw" style={{background:'#E84545'}}><small>red</small></div>
+              <div className="sw" style={{background:'#FFB347'}}><small>amber</small></div>
+              <div className="sw" style={{background:'#2D4A7B'}}><small>navy</small></div>
+              <div className="sw" style={{background:'#0E1824'}}><small>real-bg</small></div>
+              <div className="sw" style={{background:'#FFB84A'}}><small>real-fg</small></div>
+            </div>
+          </div>
+          <div className="ad-card">
+            <h3>形状</h3>
+            <p>
+              全要素が<strong>角丸 R=20〜32</strong>。ボタンは厚み8pxの“下影”で物理的に押せる立体感。
+              エッジは太めで、2歳児でも「ここが押せる」と分かる明確な塊を作ります。
+            </p>
+            <div className="shape-demo">
+              <div style={{width:48,height:48,borderRadius:16,boxShadow:'0 5px 0 #0D1526'}}/>
+              <div style={{width:64,height:48,borderRadius:24,boxShadow:'0 6px 0 #0D1526'}}/>
+              <div style={{width:80,height:48,borderRadius:28,boxShadow:'0 6px 0 #0D1526'}}/>
+              <div style={{width:48,height:48,borderRadius:'50%',boxShadow:'0 5px 0 #0D1526'}}/>
+            </div>
+          </div>
+          <div className="ad-card">
+            <h3>余白</h3>
+            <p>
+              画面端から16px以上、ボタン間は10〜12px。情報密度は常に低く保ち、
+              1画面で<strong>3つのこと</strong>までしか意識させない（見る・選ぶ・押す）。
+              文字は大きく、上下の余白もたっぷりとってゆったりした印象に。
+            </p>
+          </div>
+          <div className="ad-card">
+            <h3>タイポグラフィ</h3>
+            <p>
+              メイン: <strong>M PLUS Rounded 1c</strong> Bold / Black。
+              見出しは最小24px、ボタン上は22px以上。
+              リアルモードの電光掲示板・メーター数値は<strong>DotGothic16</strong>をドット文字風として使い、
+              “運転席の計器”の記号性を出します。
+            </p>
+            <div className="type-demo">
+              <div className="big">すすむ</div>
+              <div className="mid">つぎは とうきょう</div>
+              <div className="dot">42 km/h</div>
+            </div>
+          </div>
+          <div className="ad-card">
+            <h3>かわいさ / 本格感 の配分</h3>
+            <p>
+              Home・Train Select・Drive(かんたん)は <strong>かわいさ 90% / 本格感 10%</strong>。<br/>
+              Real Drive だけ <strong>かわいさ 55% / 本格感 45%</strong>。<br/>
+              本格感の源は「ドット電光表示・メーター風UI・縦型のレール遠近」の3つだけに絞り、
+              形状のぽってり感・角丸・色の明度は下げずに維持します。
+            </p>
+          </div>
+        </div>
+
+        <div className="note">
+          <strong>表記の統一方針:</strong> 画面内の文字はすべて<strong>ひらがな</strong>またはひらがな＋簡単な漢字。
+          「発車」「停止」「加速」などの難読語は使わず、<strong>すすむ / とまる / ならす / はやく / ゆっくり</strong> に統一。
+          駅名のみカタカナ・漢字が混じる可能性ありますが、電光掲示板では<strong>ひらがな表記</strong>（例: とうきょう）に。
+        </div>
+      </section>
+
+      {/* ── 2. SCREENS ── */}
+      <section>
+        <h2><span className="num">2</span>画面ごとのデザイン</h2>
+        <p className="sub">4画面をモックアップで確認 / 各画面に具体的な方針を付記</p>
+
+        <div className="screens">
+
+          {/* Home */}
+          <div className="screen-card">
+            <div className="screen-label">Home</div>
+            <div className="screen-tag">SCREEN 01 · あそびの入り口</div>
+            <div className="phone-wrap"><Phone><window.HomeScreen/></Phone></div>
+            <div className="screen-notes">
+              <div className="heading">レイアウト方針</div>
+              <ul>
+                <li>画面 = 1枚の絵本。空・雲・太陽・芝生・線路・電車を縦に配置して奥行きを出す</li>
+                <li>「はじめる」ボタンを画面下1/4に大きく固定。それ以外は全部“飾り”</li>
+                <li>設定（音量・おうちの人メニュー）は<strong>左上の小さな歯車</strong>に隔離</li>
+              </ul>
+              <div className="heading" style={{marginTop:10}}>視線誘導</div>
+              <ul>
+                <li>タイトル → 電車 → ▶ボタンの<strong>縦一列</strong>動線</li>
+                <li>赤ボタンは画面内で唯一の暖色ピークで自然と目が行く</li>
+              </ul>
+            </div>
+          </div>
+
+          {/* Train Select */}
+          <div className="screen-card">
+            <div className="screen-label">Train Select</div>
+            <div className="screen-tag">SCREEN 02 · どれに のる？</div>
+            <div className="phone-wrap"><Phone><window.TrainSelectScreen/></Phone></div>
+            <div className="screen-notes">
+              <div className="heading">レイアウト方針</div>
+              <ul>
+                <li>2×3 の大判カードグリッド。1カード最低 150×160px で親指で押しやすく</li>
+                <li>各カードは<strong>お顔</strong>（窓=目 / 先端=鼻）として描き、名前を読まずとも選べる</li>
+                <li>選択中カードはシンボルカラーの<strong>太枠</strong>で明示</li>
+              </ul>
+              <div className="heading" style={{marginTop:10}}>モード切替</div>
+              <ul>
+                <li>下部に<strong>2本の大ピル</strong>で「かんたん / リアル」</li>
+                <li>色と絵文字で差別化（🌟=やさしい / 🚦=ちょっと本格）</li>
+                <li>選択状態は白いインセット枠で強調</li>
+              </ul>
+            </div>
+          </div>
+
+          {/* Drive */}
+          <div className="screen-card">
+            <div className="screen-label">Drive（かんたん）</div>
+            <div className="screen-tag">SCREEN 03 · やさしく あそぶ</div>
+            <div className="phone-wrap"><Phone><window.DriveEasyScreen/></Phone></div>
+            <div className="screen-notes">
+              <div className="heading">情報の優先順位</div>
+              <ul>
+                <li>①大ボタン3つ（画面下1/3）→ ②電車と景色 → ③星と駅チャンス看板</li>
+                <li>ボタンは<strong>信号色システム</strong>: すすむ=緑 / ならす=黄 / とまる=赤</li>
+                <li>テキストなしでも意味が通じるよう、アイコン ▶ / ♪ / ■ を併置</li>
+              </ul>
+              <div className="heading" style={{marginTop:10}}>楽しさ・安心感</div>
+              <ul>
+                <li>駅チャンス中は<strong>看板が降りてくる＋縁取りが赤い点滅</strong>で合図</li>
+                <li>★が増えた瞬間、星バッジが<strong>ぽよん</strong>と跳ねる（scale 1→1.3→1）</li>
+                <li>景色（空→芝生→線路）は常に緩やかに左へ流れ、「走ってる感」を担保</li>
+              </ul>
+            </div>
+          </div>
+
+          {/* Real Drive */}
+          <div className="screen-card">
+            <div className="screen-label">Real Drive</div>
+            <div className="screen-tag">SCREEN 04 · ほんかくモード</div>
+            <div className="phone-wrap"><Phone><window.RealDriveScreen/></Phone></div>
+            <div className="screen-notes">
+              <div className="heading">レイアウト方針（縦ビュー）</div>
+              <ul>
+                <li>上から: 電光掲示板 → 進行ビュー → メーター2つ → アクセル/ブレーキ → 非常停止</li>
+                <li>進行ビューは<strong>レールが手前に広がる一点透視</strong>で運転席感</li>
+                <li>UI要素の周囲に2pxの<strong>メタルボーダー</strong>＋内側シャドウで“計器感”</li>
+              </ul>
+              <div className="heading" style={{marginTop:10}}>幼児向けに保つ工夫</div>
+              <ul>
+                <li>メーターの数字は大きく2桁まで。針式ではなく<strong>ドット数字</strong>1点表記</li>
+                <li>アクセル/ブレーキは色で役割固定（緑↑ / 青↓）。4ボタンは<strong>2×2グリッド</strong>で迷わない</li>
+                <li>非常停止は画面最下段の赤の大きな帯。他のボタンと色・形で差別化</li>
+              </ul>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      {/* ── 3. REAL DRIVE DEEP DIVE ── */}
+      <section>
+        <h2><span className="num">3</span>Real Drive 専用の設計</h2>
+        <p className="sub">「ほんの少しだけ運転席」——どこまでを本格にし、どこをかわいく保つか</p>
+
+        <div className="ad-grid">
+          <div className="ad-card">
+            <h3>電光掲示板</h3>
+            <p>
+              暗い筐体(#120A02)に<strong>琥珀色のドット文字</strong>。text-shadow で微妙なグロー。
+              左に「つぎは」ラベル、中央に大きな駅名、右に<strong>停車駅ドット進行</strong>（●●○○）。
+              本物っぽさ＝色と文字組、幼児向け＝大きさと1フレーズ。
+            </p>
+            <div className="ex-board" style={{marginTop:10}}>
+              <div className="lbl">つぎは</div>
+              <div className="name">とうきょう</div>
+            </div>
+          </div>
+          <div className="ad-card">
+            <h3>メーター</h3>
+            <p>
+              針式は避け、<strong>デジタル2桁＋単位</strong>のみ。
+              枠はダーク＋メタルボーダー＋内側シャドウ。数字は琥珀/水色の発光色でコントラスト。
+              「スピード」と「つぎの えき（距離）」の2つだけに絞る——<strong>加速 / ブレーキはバーで十分</strong>。
+            </p>
+            <div style={{display:'flex', gap:10, marginTop:10, justifyContent:'center'}}>
+              <div className="ex-panel">
+                <div className="l">スピード</div>
+                <div className="v">42</div>
+                <div className="u">km/h</div>
+              </div>
+              <div className="ex-panel">
+                <div className="l">つぎの えき</div>
+                <div className="v" style={{color:'#6EC4FF', textShadow:'0 0 10px #6EC4FF'}}>1.2</div>
+                <div className="u">km</div>
+              </div>
+            </div>
+          </div>
+          <div className="ad-card">
+            <h3>進行方向ビュー</h3>
+            <p>
+              夜明け前のネイビー→水色グラデ。遠景に山のシルエット、中景に線路の一点透視、
+              枕木は手前ほど大きく・間隔も広く。<strong>写実はしない</strong>（怖くなる）。
+              アクセル量に応じて枕木の流れる速度だけが変わればOK。
+            </p>
+          </div>
+          <div className="ad-card">
+            <h3>アクセル / ブレーキ</h3>
+            <p>
+              色で役割を固定。<strong>緑=アクセル / 青=ブレーキ</strong>（赤は非常停止だけに残す）。
+              2×2 グリッドで「+/−」を上下に配置し、左右で機能を揃える。
+              レベル表示はボタン上の<strong>5段バー</strong>で。数字を読まなくても現在値が視覚的に分かる。
+            </p>
+          </div>
+          <div className="ad-card">
+            <h3>非常停止</h3>
+            <p>
+              画面最下段いっぱいの赤帯。他ボタンより大きく、独立。
+              長押し前提で誤操作を減らす演出（0.5秒たまったら発動の円形インジケータ）
+              を1つだけ足しても良い <span className="badge should">SHOULD</span>
+            </p>
+          </div>
+          <div className="ad-card">
+            <h3>本格感の“匙加減”</h3>
+            <p>
+              採用する本格要素は<strong>3つだけ</strong>:<br/>
+              ① ドット電光掲示板 ／ ② デジタルメーター ／ ③ 一点透視のレールビュー<br/>
+              形状の角丸・色の明度は下げず、情報数は<strong>常に5要素以下</strong>。
+              「計器の記号性」だけを借りて、難しさは持ち込まない。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* ── 4. COMPONENTS ── */}
+      <section>
+        <h2><span className="num">4</span>コンポーネント</h2>
+        <p className="sub">画面をまたいで使い回す最小部品 / 全ての画面で同じスケール・同じ影・同じ角丸</p>
+
+        <div className="comp-grid">
+
+          <div className="comp-card">
+            <div className="comp-stage">
+              <div className="ex-btn"><span style={{fontSize:30}}>▶</span>すすむ</div>
+            </div>
+            <h3>大ボタン</h3>
+            <p>高さ80–110px / 角丸R=28 / 下影8px / ラベル+アイコン必ず併置。信号色（緑・黄・赤）で用途固定。</p>
+          </div>
+
+          <div className="comp-card">
+            <div className="comp-stage">
+              <div className="ex-pill">🌟 かんたん</div>
+            </div>
+            <h3>モード選択ピル</h3>
+            <p>高さ56–72px / 角丸フル / 選択状態は内側3px白枠で明示。絵文字で意味を補強（🌟 / 🚦）。</p>
+          </div>
+
+          <div className="comp-card">
+            <div className="comp-stage">
+              <div className="ex-card">
+                <div className="face">E5</div>
+                <div className="nm">ハヤブサ</div>
+              </div>
+            </div>
+            <h3>電車カード</h3>
+            <p>正方形に近い縦長 / 上70%がお顔（窓=目）／ 下30%が名前。選択時はシンボルカラーの太枠。</p>
+          </div>
+
+          <div className="comp-card">
+            <div className="comp-stage dark">
+              <div className="ex-panel">
+                <div className="l">スピード</div>
+                <div className="v">42</div>
+                <div className="u">km/h</div>
+              </div>
+            </div>
+            <h3>メーターパネル</h3>
+            <p>ダーク筐体＋内側シャドウ＋ドット数字。数値は2桁まで。ラベル上・単位下の3段構成を厳守。</p>
+          </div>
+
+          <div className="comp-card">
+            <div className="comp-stage">
+              <div className="ex-msg">🚩 えきが みえたよ！</div>
+            </div>
+            <h3>メッセージ表示</h3>
+            <p>白カード＋角丸フル＋下影で色を強調。文字は最大2行 / 絵文字1つ / ひらがな。</p>
+          </div>
+
+          <div className="comp-card">
+            <div className="comp-stage">
+              <div className="ex-star">
+                <span className="on">★</span><span className="on">★</span>
+                <span className="on">★</span><span className="off">★</span><span className="off">★</span>
+              </div>
+            </div>
+            <h3>星表示</h3>
+            <p>5個固定。獲得時は該当の星だけが<strong>ぽよん</strong>と弾む（他は静止）。常時画面左上。</p>
+          </div>
+
+          <div className="comp-card">
+            <div className="comp-stage dark" style={{alignItems:'center'}}>
+              <div className="ex-board">
+                <div className="lbl">つぎは</div>
+                <div className="name">とうきょう</div>
+              </div>
+            </div>
+            <h3>電光掲示板</h3>
+            <p>ダーク筐体＋琥珀ドット文字＋メタル枠。「つぎは + 駅名 + 進行ドット」の3要素のみ。</p>
+          </div>
+
+          <div className="comp-card">
+            <div className="comp-stage">
+              <div style={{width:'100%'}}>
+                <div style={{fontSize:10, color:'#6B7280', fontWeight:700, marginBottom:4}}>アクセル 3/5</div>
+                <div style={{display:'flex', gap:3}}>
+                  {[1,1,1,0,0].map((v,i)=>(
+                    <div key={i} style={{
+                      flex:1, height:16, borderRadius:4,
+                      background: v?'#55B84B':'#E5DCC8',
+                      boxShadow: v?'0 0 8px rgba(85,184,75,0.6)':'none',
+                    }}/>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <h3>パワーバー</h3>
+            <p>アクセル/ブレーキの現在レベルを5段階セグメントで表示。点灯色で用途（緑・青）を固定。</p>
+          </div>
+
+        </div>
+      </section>
+
+      {/* ── 5. PRIORITY ── */}
+      <section>
+        <h2><span className="num">5</span>優先順位</h2>
+        <p className="sub">全て一度にやる必要はなし。ここから順番に</p>
+
+        <div className="prio-grid">
+
+          <div className="prio-card must">
+            <h3>Must — 最優先</h3>
+            <ul>
+              <li><strong>ひらがな統一</strong>（すすむ / とまる / ならす など）</li>
+              <li>ボタンは最低<strong>80×80px</strong>、画面下に物理的にまとめる</li>
+              <li>色による役割固定（<strong>緑=進む / 赤=止める・非常 / 黄=音</strong>）</li>
+              <li>全画面共通の<strong>角丸R=20+</strong>＋下影8pxの立体感</li>
+              <li>文字に頼らない表現（アイコン・色・顔のメタファー）</li>
+              <li>Real Drive の情報を<strong>最大5要素</strong>に絞る</li>
+              <li>Home → Train Select → Drive の<strong>下動線</strong>（戻る=左上、進む=下）を統一</li>
+            </ul>
+          </div>
+
+          <div className="prio-card should">
+            <h3>Should — やるべき</h3>
+            <ul>
+              <li>電車カードを「お顔」として再デザイン（窓=目 / ライト=鼻）</li>
+              <li>駅チャンスの<strong>看板 + 赤フチ点滅</strong>演出</li>
+              <li>星獲得時の<strong>ぽよんアニメ</strong>（0.3秒 scale 1→1.3→1）</li>
+              <li>リアルモードの電光掲示板＆ドットメーター導入</li>
+              <li>進行ビューの一点透視レール（アクセル量で枕木速度が変わる）</li>
+              <li>モード選択を色＋絵文字で明確化</li>
+              <li>設定/おうちの人向けメニューを左上の小さな歯車へ隔離</li>
+            </ul>
+          </div>
+
+          <div className="prio-card optional">
+            <h3>Optional — 余力があれば</h3>
+            <ul>
+              <li>空の色が時間帯で変わる（朝・昼・夕・夜）</li>
+              <li>電車ごとのテーマBGM（5秒ループ）</li>
+              <li>非常停止は<strong>0.5秒長押し</strong>＋円形ゲージで誤操作防止</li>
+              <li>★MAX到達時のご褒美アニメ（紙吹雪）</li>
+              <li>駅到着時に「とうきょうに ついたよ！」の大きなカード</li>
+              <li>Train Select でカード長押し→ちょっと顔が動く愛着演出</li>
+              <li>リアルモードだけ、画面を軽く上下にゆらす“揺れ”エフェクト</li>
+            </ul>
+          </div>
+
+        </div>
+      </section>
+
+      <div className="footer-note">
+        ※ 本提案は「見た目・体験・画面構成」に絞っています。実装・設計についての判断はこの文書の範囲外です。<br/>
+        ※ 各電車のカラーリングは名称から一般に連想されるイメージを元にオリジナルのぽってり造形で表現しており、特定製品のUIや商標を模倣するものではありません。
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
