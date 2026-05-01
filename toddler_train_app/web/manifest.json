@@ -1,12 +1,12 @@
 {
-    "name": "toddler_train_app",
-    "short_name": "toddler_train_app",
+    "name": "でんしゃであそぼう",
+    "short_name": "でんしゃ",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#FFF7E8",
+    "theme_color": "#FF9F43",
+    "description": "幼児向けの電車運転アプリ",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {
