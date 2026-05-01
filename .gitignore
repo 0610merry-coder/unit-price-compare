@@ -28,6 +28,14 @@ pyvenv.cfg
 # Temporary files
 *.tmp
 *.temp
+**/chrome_tmp/
+
+# Local privacy / audit scratch files
+unit_price_compare_app/old_commit*.json
+unit_price_compare_app/old_private_public_check.json
+
+# Local app build artifacts
+toddler_train_app/dist/
 
 # Environment variables
 .env
