@@ -1,11 +1,11 @@
 {
-    "name": "unit_price_compare_app",
-    "short_name": "unit_price_compare_app",
+    "name": "どっちが安い？単価比較",
+    "short_name": "単価比較",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F7FBFA",
+    "theme_color": "#1BAE8F",
+    "description": "クーポン・ポイントを含めて実質単価を比較できる買い物用ツール",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
