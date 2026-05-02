@@ -11,7 +11,6 @@ from generate_sitemap import (
     FUNNEL_SOURCE_ROLES,
     articles_not_reaching_paid,
     find_orphan_articles,
-    hub_candidates,
     valid_edges,
 )
 
@@ -511,24 +510,12 @@ def show_kpis(articles: pd.DataFrame, edges: pd.DataFrame) -> None:
 
 
 def show_count_charts(articles: pd.DataFrame) -> None:
-    left, right = st.columns(2)
-
-    with left:
-        st.subheader("role別の記事数")
-        role_counts = articles["role"].replace("", "未分類").value_counts().rename("記事数")
-        if role_counts.empty:
-            st.info("表示できる記事がありません。")
-        else:
-            st.bar_chart(role_counts)
-
-    with right:
-        st.subheader("category別の記事数")
-        category_counts = articles["category"].replace("", "未分類").value_counts().rename("記事数")
-        if category_counts.empty:
-            st.info("表示できる記事がありません。")
-        else:
-            st.bar_chart(category_counts)
-            st.dataframe(category_counts.reset_index().rename(columns={"index": "category"}), use_container_width=True)
+    st.subheader("role別の記事数")
+    role_counts = articles["role"].replace("", "未分類").value_counts().rename("記事数")
+    if role_counts.empty:
+        st.info("表示できる記事がありません。")
+    else:
+        st.bar_chart(role_counts)
 
 
 def build_connection_table(edges: pd.DataFrame, articles: pd.DataFrame) -> pd.DataFrame:
@@ -588,15 +575,6 @@ def show_article_sections(articles: pd.DataFrame, edges: pd.DataFrame, all_artic
         use_container_width=True,
     )
 
-    st.subheader("今月公開した記事")
-    st.dataframe(
-        dataframe_columns(
-            current_month_articles(articles),
-            ["title", "published_at", "role", "category", "cta_exists", "priority", "url"],
-        ),
-        use_container_width=True,
-    )
-
     st.subheader("記事接続イメージ")
     connection_table = build_connection_table(edges, title_lookup_articles)
     if connection_table.empty:
@@ -609,13 +587,6 @@ def show_article_sections(articles: pd.DataFrame, edges: pd.DataFrame, all_artic
 
     article_ids = set(articles["id"].fillna(""))
     valid_edge_df = valid_edges(edges, article_ids)
-
-    st.subheader("ハブ記事候補")
-    hubs = hub_candidates(articles, valid_edge_df)
-    if hubs.empty:
-        st.info("ハブ記事候補はありません。")
-    else:
-        st.dataframe(hubs, use_container_width=True)
 
     st.subheader("孤立記事候補")
     st.dataframe(
@@ -770,16 +741,6 @@ def show_analysis_sections(
 
     show_analysis_kpis(latest_analysis, analyzer_history, merged_articles)
     show_history_chart(analyzer_history)
-
-    st.subheader("高PV記事 上位20件")
-    high_pv = merged_articles.dropna(subset=["read_count"]).sort_values("read_count", ascending=False).head(20)
-    st.dataframe(
-        dataframe_columns(
-            high_pv,
-            ["title", "read_count", "like_count", "like_rate", "role", "category", "cta_exists", "priority"],
-        ),
-        use_container_width=True,
-    )
 
     st.subheader("高PVなのにCTA要確認の記事")
     st.dataframe(
