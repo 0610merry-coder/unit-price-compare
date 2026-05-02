@@ -13,7 +13,7 @@ def main() -> int:
         ("articles_map.md生成", generate_articles_map),
         ("dashboard_summary.md生成", generate_dashboard_summary),
         ("monthly_review.md生成", generate_monthly_review),
-        ("sitemap.md / orphan_articles.md / gap_report.md生成", generate_sitemap_outputs),
+        ("sitemap.md / orphan_articles.md / gap_report.md / hub_articles.md生成", generate_sitemap_outputs),
     ]
 
     for label, function in steps:
@@ -36,4 +36,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

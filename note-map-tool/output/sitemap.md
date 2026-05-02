@@ -1,6 +1,8 @@
-# 記事ネットワーク図
+# 記事サイトマップ
 
 まだ記事間の接続が設定されていません。
+
+data/edges.csv に source_id と target_id を入力すると、記事同士の導線図が生成されます。
 
 ```mermaid
 flowchart LR

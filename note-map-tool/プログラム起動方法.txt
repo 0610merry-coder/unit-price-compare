@@ -1,0 +1,2 @@
+cd "C:\Users\user\Desktop\AI作業用フォルダ\note-map-tool"
+python -m streamlit run app.py
