@@ -5,9 +5,12 @@ Thumbs.db
 # AI tool local settings
 .claude/
 .gemini/
+.codex/session-summary.json
+.codex/memory-candidates.json
 
 # Node.js
 node_modules/
+.pnpm-store/
 .next/
 npm-debug.log*
 yarn-debug.log*
@@ -24,10 +27,15 @@ Scripts/
 include/
 share/
 pyvenv.cfg
+!/scripts/
+!/scripts/*.js
+!/scripts/*.md
 
 # Temporary files
 *.tmp
 *.temp
+memory.md.bak
+*.memory.bak
 **/chrome_tmp/
 
 # Local privacy / audit scratch files

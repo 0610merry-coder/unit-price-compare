@@ -1,0 +1,9 @@
+[features]
+codex_hooks = true
+
+# この環境では .codex 配下が書き込み保護されているため、設定例をここに置く。
+# Codex hooksを有効化する環境では、Stopイベントで次を実行する。
+# node .codex/hooks/stop-memory-check.js
+#
+# 同内容のhook本体:
+# require("../../scripts/check-memory-min.js")
