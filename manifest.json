@@ -1,11 +1,13 @@
 {
     "name": "どっちが安い？単価比較",
     "short_name": "単価比較",
-    "start_url": ".",
+    "id": "./",
+    "start_url": "./",
+    "scope": "./",
     "display": "standalone",
     "background_color": "#F7FBFA",
     "theme_color": "#1BAE8F",
-    "description": "クーポン・ポイント還元込みで実質単価を比較できる買い物用ツール。",
+    "description": "価格・内容量・クーポン・ポイントから実質単価を比べる無料ツール",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

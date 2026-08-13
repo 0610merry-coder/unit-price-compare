@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="ja">
 <head>
   <!--
     If you are serving your web app in a path other than the root, change the
@@ -18,7 +18,14 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="クーポン・ポイント還元込みで実質単価を比較できる買い物用ツール。">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1BAE8F">
+  <meta name="description" content="商品の価格と内容量を入力するだけ。クーポン・ポイント込みの実質単価を比べて、どちらがお得かすぐ分かる無料ツールです。">
+  <meta property="og:title" content="どっちが安い？単価比較">
+  <meta property="og:description" content="価格・内容量・割引・ポイントから、本当に安い商品をかんたん比較。">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://hilaude.github.io/unit-price-compare/">
+  <link rel="canonical" href="https://hilaude.github.io/unit-price-compare/">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
@@ -31,8 +38,44 @@
 
   <title>どっちが安い？単価比較</title>
   <link rel="manifest" href="manifest.json">
+  <style>
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: #f7fbfa;
+      color: #1c2b2a;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    #app-loading {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-content: center;
+      gap: 14px;
+      text-align: center;
+      background: #f7fbfa;
+    }
+    .loading-mark {
+      width: 54px;
+      height: 54px;
+      margin: 0 auto;
+      display: grid;
+      place-content: center;
+      border-radius: 16px;
+      background: #dcf3ed;
+      color: #087c69;
+      font-size: 28px;
+    }
+    #app-loading strong { font-size: 18px; }
+    #app-loading span { color: #64706f; font-size: 14px; }
+  </style>
 </head>
 <body>
+  <div id="app-loading" role="status" aria-live="polite">
+    <div class="loading-mark" aria-hidden="true">↔</div>
+    <strong>単価比較を準備しています</strong>
+    <span>まもなく表示します</span>
+  </div>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader
@@ -41,6 +84,11 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      document.getElementById('app-loading')?.remove();
+    });
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
